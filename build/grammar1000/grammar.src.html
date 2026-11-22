@@ -77,6 +77,7 @@
   .acts[hidden] { display: none; }
   .acts button { font: inherit; font-size: .88rem; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
   .acts button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+  .acts button:disabled { opacity: .45; cursor: default; }
   .kbd { font-size: .72rem; color: var(--faint); margin-left: auto; align-self: center; }
 
   .result { margin-top: 12px; border-top: 1px solid var(--rule-soft); padding-top: 10px; }
@@ -353,6 +354,21 @@ function pickGroup() {
 var cur = [], answered = false, sess = { n: 0, o: 0, x: 0 };
 /* 出したカードの履歴（← 前の問題 で戻れる）。{ items, users, res } res は欄ごとの { it, r, user } */
 var HIST = [], hpos = -1, HMAX = 60;
+/* 履歴は答え合わせしたものを端末に保存し、開き直しても「← 前の問題」で戻れるようにする */
+var BYKEY = {}; ITEMS.forEach(function (it) { BYKEY[it.key] = it; });
+function saveHist() {
+  lsSet('hist', HIST.filter(function (e) { return e.res; }).slice(-30).map(function (e) {
+    return { k: e.items.map(function (it) { return it.key; }), u: e.users, r: e.res.map(function (x) { return [x.it.key, x.r, x.user]; }) };
+  }));
+}
+(function () {
+  lsGet('hist', []).forEach(function (h) {
+    var items = h.k.map(function (k) { return BYKEY[k]; }); if (items.some(function (x) { return !x; })) return;
+    var res = h.r.map(function (x) { return BYKEY[x[0]] ? { it: BYKEY[x[0]], r: x[1], user: x[2] } : null; }); if (res.some(function (x) { return !x; })) return;
+    HIST.push({ items: items, users: h.u, res: res });
+  });
+  hpos = HIST.length - 1;
+})();
 var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function next() {   /* 次へ：戻っている途中なら履歴を進め、最後なら新しい問題 */
   if (hpos < HIST.length - 1) { hpos++; render(HIST[hpos]); return; }
@@ -386,7 +402,7 @@ function render(e) {
       '<button class="iconbtn" id="mic' + i + '" type="button" aria-label="声で答える">' + MIC + '</button></div>' +
       '<div id="res' + i + '"></div></div>';
   });
-  var bk = hpos > 0 ? '<button id="btnBack1">← 前の問題</button>' : '';
+  var bk = '<button id="btnBack1"' + (hpos > 0 ? '' : ' disabled title="前の問題はまだありません"') + '>← 前の問題</button>';
   h += '<div class="acts" id="qacts">' + bk + '<button class="primary" id="btnCheck">答え合わせ</button><button id="btnGive">わからない</button><span class="kbd">Enter で次の欄・最後の欄で答え合わせ</span></div>';
   h += '<div class="acts" id="nacts" hidden>' + bk.replace('btnBack1', 'btnBack2') + '<button class="primary" id="btnNext">' + (past ? '次へ →' : '次の問題') + '</button></div></div>';
   st.innerHTML = h;
@@ -440,7 +456,7 @@ function check(giveup) {
     var it = slotItem[i], r = slotR[i], user = users[i];
     $('ans' + i).disabled = true;
     record(it, r, user); sess.n++; if (r === 'o') sess.o++; else if (r === 'x') sess.x++;
-    e.res.push({ it: it, r: r, user: user });
+    e.res.push({ it: it, r: r, user: user }); saveHist();
     showResult(e.res[i], i);
   });
   $('exja').hidden = false;
@@ -462,7 +478,7 @@ function showResult(x, i) {
     b.onclick = function () {
       var k = b.getAttribute('data-k'); regrade(it, k);
       if (x.r === 'o') sess.o--; else if (x.r === 'x') sess.x--; if (k === 'o') sess.o++; else if (k === 'x') sess.x++;
-      x.r = k; showResult(x, i); updateStatus(); renderLists();
+      x.r = k; saveHist(); showResult(x, i); updateStatus(); renderLists();
     };
   });
 }
@@ -514,7 +530,7 @@ $('importFile').onchange = function () {
   rd.onload = function () { try { var d = JSON.parse(rd.result); if (!d.stat) throw 0; ST = d.stat; save(); renderLists(); fresh(false); note('記録を読み込みました。'); } catch (e) { note('読み込めませんでした。書き出したファイルを選んでください。'); } };
   rd.readAsText(f);
 };
-$('btnReset').onclick = function () { if (!confirm('この端末の解答記録をすべて消します。よろしいですか？')) return; ST = {}; save(); recent = []; lsSet('recent', []); sess = { n: 0, o: 0, x: 0 }; HIST = []; hpos = -1; renderLists(); fresh(false); };
+$('btnReset').onclick = function () { if (!confirm('この端末の解答記録をすべて消します。よろしいですか？')) return; ST = {}; save(); recent = []; lsSet('recent', []); sess = { n: 0, o: 0, x: 0 }; HIST = []; hpos = -1; lsSet('hist', []); renderLists(); fresh(false); };
 renderLists(); next();
 </script>
 </body>

@@ -138,6 +138,9 @@ function pickOne() {
 }
 
 var HIST = [], hpos = -1, sess = { n: 0, o: 0, x: 0 }, focusIdx = 0;
+var BYKEY = {}; ITEMS.forEach(function (it) { BYKEY[it.key] = it; });
+function saveHist() { lsSet('hist', HIST.filter(function (e) { return e.res; }).slice(-30).map(function (e) { return { k: e.it.key, u: e.users, r: e.res }; })); }
+(function () { lsGet('hist', []).forEach(function (h) { if (BYKEY[h.k]) HIST.push({ it: BYKEY[h.k], users: h.u, res: h.r }); }); hpos = HIST.length - 1; })();
 function next() { if (hpos < HIST.length - 1) { hpos++; render(HIST[hpos]); return; } fresh(true); }
 function fresh(keepCur) {
   HIST = HIST.slice(0, hpos + 1);
@@ -172,7 +175,7 @@ function render(e) {
   h += '<div class="exja" id="exja" hidden><b>訳</b>' + esc(DATA.knockJa[it.no] || '（訳がありません）') + '</div>';
   h += '<div class="pal" id="pal">' + PAL.map(function (p) { return '<button type="button" data-p="' + p + '">' + p + '</button>'; }).join('') + '</div>';
   h += '<div id="res"></div>';
-  var bk = hpos > 0 ? '<button class="bk">← 前の問題</button>' : '';
+  var bk = '<button class="bk"' + (hpos > 0 ? '' : ' disabled title="前の問題はまだありません"') + '>← 前の問題</button>';
   h += '<div class="acts" id="qacts">' + bk + '<button class="primary" id="btnCheck">答え合わせ</button><button id="btnGive">わからない</button><span class="kbd">Enter で次の空欄・最後で答え合わせ</span></div>';
   h += '<div class="acts" id="nacts" hidden>' + bk + '<button id="btnSay">▶ 読み上げ</button><button class="primary" id="btnNext">' + (past ? '次へ →' : '次の問題') + '</button></div></div>';
   $('stage').innerHTML = h;
@@ -208,7 +211,7 @@ function check(giveup) {
   var it = e.it, users = it.blanks.map(function (x, k) { return giveup ? '' : $('b' + k).value.trim(); });
   var ok = it.ans.map(function (a, k) { return !giveup && norm(users[k]) === norm(a); });
   var r = ok.every(Boolean) ? 'o' : 'x';
-  e.users = users; e.res = { ok: ok, r: r };
+  e.users = users; e.res = { ok: ok, r: r }; saveHist();
   record(it, r, users.join(' / ')); sess.n++; if (r === 'o') sess.o++; else sess.x++;
   if ($('mode').value === 'seq') { seqKey = it.key; lsSet('seq', seqKey); }
   showRes(e); updateStatus(); renderLists();
@@ -244,7 +247,7 @@ $('rFrom').onchange = setRange; $('rTo').onchange = setRange;
 [$('rFrom'), $('rTo')].forEach(function (el) { el.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); setRange(); } }; });
 $('rAll').onclick = function () { $('rFrom').value = 1; $('rTo').value = 1049; setRange(); };
 $('mode').onchange = function () { lsSet('mode', this.value); fresh(false); };
-$('btnReset').onclick = function () { if (!confirm('この端末の前置詞ドリルの記録をすべて消します。よろしいですか？')) return; ST = {}; save(); recent = []; lsSet('recent', []); sess = { n: 0, o: 0, x: 0 }; HIST = []; hpos = -1; renderLists(); fresh(false); };
+$('btnReset').onclick = function () { if (!confirm('この端末の前置詞ドリルの記録をすべて消します。よろしいですか？')) return; ST = {}; save(); recent = []; lsSet('recent', []); sess = { n: 0, o: 0, x: 0 }; HIST = []; hpos = -1; lsSet('hist', []); renderLists(); fresh(false); };
 renderLists(); next();
 </script>
 </body>
