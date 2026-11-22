@@ -1,0 +1,251 @@
+  .mean { font-size: 1.15rem; font-weight: 700; margin: 4px 0 6px; }
+  .pq { font-family: var(--font-en); font-size: 1.35rem; font-weight: 700; line-height: 2.1; word-break: break-word; }
+  .pq input { font-family: var(--font-en); font-size: 1.1rem; width: 6.5em; padding: 2px 6px; margin: 0 3px; border: 1px solid var(--rule); border-bottom: 2px solid var(--accent); border-radius: 6px; background: var(--paper); color: var(--ink); text-align: center; }
+  .pq input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .pq input.ok { border-color: var(--ok); background: var(--ok-tint); color: var(--ok); }
+  .pq input.ng { border-color: var(--ng); background: var(--ng-tint); color: var(--ng); }
+  .blank { display: inline-block; min-width: 3.2em; border-bottom: 2px solid var(--accent); text-align: center; color: var(--faint); font-size: .85em; }
+  .ex b.fill { color: var(--ok); text-decoration: underline; text-underline-offset: 3px; }
+  .ex b.fill.ng { color: var(--ng); }
+  .pal { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .pal button { font-family: var(--font-en); font-size: .95rem; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pal button:active { background: var(--accent-tint); }
+  .pal[hidden] { display: none; }
+  .right { font-family: var(--font-en); font-size: 1.15rem; font-weight: 700; }
+  .right .p { color: var(--ok); text-decoration: underline; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>文法1000本ノック 前置詞ドリル</h1>
+  <p>問題集のメモ（unknown）のうち、前置詞の入った語句だけを出します。<b>日本語の意味と例文を見て、空欄に入る前置詞を書くかボタンで選んで</b>ください。
+     間違えたものほどよく出ます。「← 前の問題」で戻れます。<a href="grammar.html">意味ドリル</a>・<a href="index.html">トップ</a></p>
+</header>
+
+<div class="bar">
+  <span class="rng">No.<input id="rFrom" type="number" min="1" max="1049" inputmode="numeric" aria-label="範囲のはじめ">〜<input id="rTo" type="number" min="1" max="1049" inputmode="numeric" aria-label="範囲のおわり"><button type="button" id="rAll">全部</button></span>
+  <select id="mode" aria-label="出し方">
+    <option value="auto">おまかせ（まだ出ていないもの→苦手多め）</option>
+    <option value="seq">番号順</option>
+    <option value="weak">苦手を多めにランダム</option><option value="onlyweak">苦手だけ</option>
+    <option value="flat">完全ランダム</option>
+  </select>
+</div>
+<p class="status" id="status"></p>
+<p class="help" id="help" hidden></p>
+<div class="score" id="score"></div>
+
+<div id="stage"></div>
+
+<details class="box" id="weakBox">
+  <summary>苦手なもの<span id="weakCnt"></span></summary>
+  <ul class="wl" id="weakList"></ul>
+</details>
+<div class="tools">
+  <button id="btnReset">記録を消す</button>
+</div>
+</div>
+
+<script>
+/* items: [問題番号, 語句を区切ったもの, 空欄にする区切りの番号, 意味, 補足, 例文（{{k|語}} が空欄）, 関係] */
+var DATA = /*DATA*/null;
+var LS = 'gkprep_';
+var PAL = ['at', 'in', 'on', 'for', 'to', 'with', 'of', 'from', 'by', 'about', 'into', 'over', 'under', 'toward', 'through', 'against', 'among', 'between', 'within', 'during', 'out', 'up', 'off', 'around', 'after', 'before', 'since', 'until', 'like', 'upon', 'across', 'along'];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+function note(html) { $('help').innerHTML = html; $('help').hidden = !html; }
+function pad4(n) { return ('000' + n).slice(-4); }
+
+var ITEMS = DATA.items.map(function (r) {
+  return { no: r[0], parts: r[1], blanks: r[2], ja: r[3], note: r[4], ex: r[5], rel: r[6], key: r[0] + '|' + r[1].join(''),
+    ans: r[2].map(function (i) { return r[1][i].toLowerCase(); }) };
+});
+
+/* ============ 読み上げ ============ */
+function speechFix(t) {
+  return String(t).replace(/\bMrs\./g, 'Missus').replace(/\bMr\./g, 'Mister').replace(/\bMs\./g, 'Miz').replace(/\bDr\./g, 'Doctor')
+    .replace(/\bSt\.(?= [A-Z])/g, 'Saint').replace(/\bJr\./g, 'Junior')
+    .replace(/\b(Inc|Corp|Co|Ltd|No|vs|etc)\.(?=\s*[a-z,0-9])/g, '$1')
+    .replace(/\b([AaPp])\.[Mm]\./g, function (m, a) { return a.toUpperCase() + 'M'; });
+}
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(speechFix(text)); u.lang = 'en-US'; u.rate = 0.95;
+  var v = speechSynthesis.getVoices().filter(function (x) { return /^en(-|_)US/i.test(x.lang); })[0]; if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function sayPhrase(it) {
+  return it.parts.join('').replace(/<[^>]*>|＜[^＞]*＞|（[^）]*）/g, ' ').replace(/V-ing/g, 'doing').replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/[\[\]()\/~+=]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function exPlain(ex) { return ex.replace(/\{\{\d+\|([^}]*)\}\}/g, '$1'); }
+
+/* ============ 記録 ============ */
+var ST = lsGet('stat', {});
+function stat(key) { return ST[key] || (ST[key] = { n: 0, ok: 0, ng: 0, h: '', log: [] }); }
+function save() { lsSet('stat', ST); }
+function isWeak(s) { return s.n > 0 && s.ng >= 1 && s.h.slice(-2) !== 'oo'; }
+function record(it, r, user) {
+  var s = stat(it.key); s.n++; s.h = (s.h + r).slice(-10);
+  if (r === 'o') s.ok++; else s.ng++;
+  s.log.push([Date.now(), r, user]); if (s.log.length > 30) s.log = s.log.slice(-30);
+  save();
+}
+
+/* ============ 出題 ============ */
+var RNG = [1, 1049];
+(function () {
+  var r = lsGet('range', ''); if (r) { var p = String(r).split('-'); RNG = [+p[0] || 1, +p[1] || 1049]; }
+  $('rFrom').value = RNG[0]; $('rTo').value = RNG[1]; $('mode').value = lsGet('mode', 'auto');
+})();
+function clampNo(v, d) { v = parseInt(v, 10); if (isNaN(v)) return d; return Math.max(1, Math.min(1049, v)); }
+function setRange() {
+  var a = clampNo($('rFrom').value, 1), b = clampNo($('rTo').value, 1049); if (a > b) { var t = a; a = b; b = t; }
+  $('rFrom').value = a; $('rTo').value = b;
+  if (a === RNG[0] && b === RNG[1]) return;
+  RNG = [a, b]; lsSet('range', a + '-' + b); seqIdx = -1; lsSet('seq', ''); fresh(false);
+}
+function inRange(it) { return it.no >= RNG[0] && it.no <= RNG[1]; }
+var seqIdx = -1, seqKey = lsGet('seq', '');
+function pool() {
+  var mode = $('mode').value;
+  return ITEMS.filter(function (it) { return inRange(it) && (mode !== 'onlyweak' || isWeak(stat(it.key))); });
+}
+function weight(it) {
+  var s = stat(it.key), mode = $('mode').value;
+  if (mode === 'flat') return 1;
+  if (mode === 'auto' && s.n === 0) return 6;
+  var w = 1 + 4 * (s.ng + 0.5) / (s.n + 1); if (isWeak(s)) w += 2; return w;
+}
+var recent = lsGet('recent', []);
+function pickOne() {
+  var p = pool(); if (!p.length) return null;
+  if ($('mode').value === 'seq') {
+    var k = -1; p.forEach(function (it, i) { if (it.key === seqKey) k = i; });
+    if (k === p.length - 1 && seqKey) note('範囲の最後まで終わったので、はじめに戻りました。');
+    return p[(k + 1) % p.length];
+  }
+  var cand = p.filter(function (it) { return recent.indexOf(it.key) < 0; }); if (!cand.length) cand = p;
+  var tot = 0, ws = cand.map(function (it) { var w = weight(it); tot += w; return w; }), r = Math.random() * tot, pick = cand[0];
+  for (var i = 0; i < cand.length; i++) { r -= ws[i]; if (r <= 0) { pick = cand[i]; break; } }
+  recent.push(pick.key); recent = recent.slice(-Math.min(40, Math.floor(ITEMS.length / 2))); lsSet('recent', recent);
+  return pick;
+}
+
+var HIST = [], hpos = -1, sess = { n: 0, o: 0, x: 0 }, focusIdx = 0;
+function next() { if (hpos < HIST.length - 1) { hpos++; render(HIST[hpos]); return; } fresh(true); }
+function fresh(keepCur) {
+  HIST = HIST.slice(0, hpos + 1);
+  if (!keepCur && HIST.length && !HIST[HIST.length - 1].res) HIST.pop();
+  note(''); var it = pickOne();
+  if (!it) { hpos = HIST.length - 1; $('stage').innerHTML = '<div class="card empty">この条件で出せる問題がありません。出し方や問題番号の範囲を変えてください。</div>'; updateStatus(); return; }
+  HIST.push({ it: it, res: null, users: null }); if (HIST.length > 60) HIST.shift();
+  hpos = HIST.length - 1; render(HIST[hpos]);
+}
+function back() { if (hpos > 0) { hpos--; note(''); render(HIST[hpos]); } }
+
+function exHtml(it, res) {
+  var h = esc(it.ex).replace(/\{\{(\d+)\|([^}]*)\}\}/g, function (m, k, w) {
+    k = +k; if (!res) return '<span class="blank">( ' + (it.blanks.length > 1 ? k + 1 : '') + ' )</span>';
+    return '<b class="fill' + (res.ok[k] ? '' : ' ng') + '">' + w + '</b>';
+  });
+  return h;
+}
+function render(e) {
+  var it = e.it, past = hpos < HIST.length - 1, s = stat(it.key);
+  var h = '<div class="card">';
+  if (past) h += '<div class="grouphd">前に出した問題です（' + (HIST.length - 1 - hpos) + ' つ前）。</div>';
+  h += '<div class="meta"><span class="qn">No.' + pad4(it.no) + '</span>' + (s.n ? '<span class="tag' + (isWeak(s) ? ' weak' : '') + '">' + s.n + '回目' + (isWeak(s) ? '・苦手' : '') + '</span>' : '<span class="tag">はじめて</span>') + '</div>';
+  h += '<div class="mean">' + esc(it.ja) + '</div>';
+  var bi = 0;
+  h += '<div class="pq">' + (it.rel ? '<span class="rel">' + esc(it.rel) + '</span>' : '') + it.parts.map(function (p, i) {
+    var k = it.blanks.indexOf(i); if (k < 0) return esc(p);
+    return '<input id="b' + k + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="空欄' + (k + 1) + '" enterkeyhint="' + (k < it.blanks.length - 1 ? 'next' : 'done') + '">';
+  }).join('') + '</div>';
+  if (/\{\{/.test(it.ex)) h += '<div class="ex-src">問題集 No.' + pad4(it.no) + ' の例文</div><div class="ex" id="exbox">' + exHtml(it, e.res) + '</div>';
+  else if (it.ex) h += '<div class="ex-src">問題集 No.' + pad4(it.no) + ' の例文（この語句そのものは出てきません）</div><div class="ex" id="exbox">' + esc(it.ex) + '</div>';
+  h += '<div class="exja" id="exja" hidden><b>訳</b>' + esc(DATA.knockJa[it.no] || '（訳がありません）') + '</div>';
+  h += '<div class="pal" id="pal">' + PAL.map(function (p) { return '<button type="button" data-p="' + p + '">' + p + '</button>'; }).join('') + '</div>';
+  h += '<div id="res"></div>';
+  var bk = hpos > 0 ? '<button class="bk">← 前の問題</button>' : '';
+  h += '<div class="acts" id="qacts">' + bk + '<button class="primary" id="btnCheck">答え合わせ</button><button id="btnGive">わからない</button><span class="kbd">Enter で次の空欄・最後で答え合わせ</span></div>';
+  h += '<div class="acts" id="nacts" hidden>' + bk + '<button id="btnSay">▶ 読み上げ</button><button class="primary" id="btnNext">' + (past ? '次へ →' : '次の問題') + '</button></div></div>';
+  $('stage').innerHTML = h;
+  focusIdx = 0;
+  it.blanks.forEach(function (x, k) {
+    var inp = $('b' + k);
+    if (e.users) inp.value = e.users[k] || '';
+    inp.onfocus = function () { focusIdx = k; };
+    inp.oninput = function () { (e.users = e.users || [])[k] = inp.value; };
+    inp.onkeydown = function (ev) {
+      if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return;
+      ev.preventDefault(); if (k < it.blanks.length - 1) $('b' + (k + 1)).focus(); else check(false);
+    };
+  });
+  [].forEach.call($('pal').querySelectorAll('button'), function (b) {
+    b.onclick = function () {
+      var inp = $('b' + focusIdx); if (!inp || inp.disabled) return;
+      inp.value = b.getAttribute('data-p'); (e.users = e.users || [])[focusIdx] = inp.value;
+      var nx = $('b' + (focusIdx + 1)); if (nx && !nx.value) { focusIdx++; if (!('ontouchstart' in window)) nx.focus(); }
+    };
+  });
+  $('btnCheck').onclick = function () { check(false); };
+  $('btnGive').onclick = function () { check(true); };
+  $('btnNext').onclick = next;
+  $('btnSay').onclick = function () { speak(/\{\{/.test(it.ex) ? exPlain(it.ex) : sayPhrase(it)); };
+  [].forEach.call($('stage').querySelectorAll('.bk'), function (b) { b.onclick = back; });
+  if (e.res) showRes(e); else if (!('ontouchstart' in window)) $('b0').focus();
+  updateStatus();
+}
+function norm(w) { w = String(w).toLowerCase().replace(/[^a-z]/g, ''); return w === 'towards' ? 'toward' : w; }
+function check(giveup) {
+  var e = HIST[hpos]; if (!e || e.res) return;
+  var it = e.it, users = it.blanks.map(function (x, k) { return giveup ? '' : $('b' + k).value.trim(); });
+  var ok = it.ans.map(function (a, k) { return !giveup && norm(users[k]) === norm(a); });
+  var r = ok.every(Boolean) ? 'o' : 'x';
+  e.users = users; e.res = { ok: ok, r: r };
+  record(it, r, users.join(' / ')); sess.n++; if (r === 'o') sess.o++; else sess.x++;
+  if ($('mode').value === 'seq') { seqKey = it.key; lsSet('seq', seqKey); }
+  showRes(e); updateStatus(); renderLists();
+  if (r === 'o') speak(/\{\{/.test(it.ex) ? exPlain(it.ex) : sayPhrase(it));
+}
+function showRes(e) {
+  var it = e.it, res = e.res;
+  it.blanks.forEach(function (x, k) { var inp = $('b' + k); inp.value = e.users[k] || ''; inp.disabled = true; inp.classList.add(res.ok[k] ? 'ok' : 'ng'); });
+  if ($('exbox') && /\{\{/.test(it.ex)) $('exbox').innerHTML = exHtml(it, res);
+  $('pal').hidden = true; $('exja').hidden = false;
+  var right = it.parts.map(function (p, i) { return it.blanks.indexOf(i) >= 0 ? '<span class="p">' + esc(p) + '</span>' : esc(p); }).join('');
+  var s = stat(it.key);
+  $('res').innerHTML = '<div class="result"><span class="verdict ' + (res.r === 'o' ? 'ok">○ 正解' : 'ng">× 不正解') + '</span>' +
+    '<div class="lbl">正しい語句</div><div class="right">' + right + '</div>' +
+    (it.note ? '<div class="note">※ ' + esc(it.note) + '</div>' : '') +
+    (s.log.length ? '<div class="hist">これまで: ' + s.log.slice(-8).map(function (l) { return '<span class="' + (l[1] === 'o' ? 'o">○' : 'x">×') + '</span>'; }).join(' ') + '</div>' : '') + '</div>';
+  $('qacts').hidden = true; $('nacts').hidden = false; $('btnNext').focus();
+}
+function updateStatus() {
+  var all = ITEMS.filter(inRange), seen = all.filter(function (it) { return stat(it.key).n > 0; }).length;
+  $('status').textContent = '全 ' + all.length + ' 語句・出題済み ' + seen + '・苦手 ' + all.filter(function (it) { return isWeak(stat(it.key)); }).length;
+  $('score').innerHTML = '<span>今回 <b>' + sess.n + '</b> 問</span><span class="ok">○ <b>' + sess.o + '</b></span><span class="ng">× <b>' + sess.x + '</b></span>';
+}
+function renderLists() {
+  var weak = ITEMS.filter(function (it) { return isWeak(stat(it.key)); }).sort(function (a, b) { return stat(b.key).ng - stat(a.key).ng; });
+  $('weakCnt').textContent = '（' + weak.length + '）';
+  $('weakList').innerHTML = weak.map(function (it) {
+    var s = stat(it.key);
+    return '<li><span class="en">' + esc(it.parts.join('')) + ' <small>No.' + pad4(it.no) + '</small></span><span class="jp">' + esc(it.ja) + '</span><span class="cnt">×' + s.ng + ' / ' + s.n + '回</span></li>';
+  }).join('') || '<li><span class="jp">まだありません。</span></li>';
+}
+$('rFrom').onchange = setRange; $('rTo').onchange = setRange;
+[$('rFrom'), $('rTo')].forEach(function (el) { el.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); setRange(); } }; });
+$('rAll').onclick = function () { $('rFrom').value = 1; $('rTo').value = 1049; setRange(); };
+$('mode').onchange = function () { lsSet('mode', this.value); fresh(false); };
+$('btnReset').onclick = function () { if (!confirm('この端末の前置詞ドリルの記録をすべて消します。よろしいですか？')) return; ST = {}; save(); recent = []; lsSet('recent', []); sess = { n: 0, o: 0, x: 0 }; HIST = []; hpos = -1; renderLists(); fresh(false); };
+renderLists(); next();
+</script>
+</body>
+</html>

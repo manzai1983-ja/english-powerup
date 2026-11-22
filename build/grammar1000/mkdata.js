@@ -21,6 +21,134 @@ out.push({no:93,en:'adopt',ja:'（計画・方針など）を採用する',note:
 out.push({no:93,en:'unless S V',ja:'SがVしない限り',note:'',rel:''});
 // No.24: verify の意味を追加
 out.splice(out.findIndex(i=>i.no===24),0,{no:24,en:'verify that S V',ja:'SがVであることを確認する（裏付ける）',note:'verify＝（調べて）正しいと確かめる・立証する',rel:''});
+// ---- 手直し（2026-11-22 ユーザー指摘・誤字脱字チェック） ----
+out.forEach(i=>{i.k0=i.no+'|'+i.en+'|'+i.ja;});   // 元のキー（記録の引き継ぎ用）
+function add(no,en,ja,note){out.push({no,en,ja,note:note||'',rel:''});}
+function del(no,en){const k=out.findIndex(i=>i.no===no&&i.en===en);if(k<0)throw new Error('del not found '+no+' '+en);out.splice(k,1);}
+function setJa(no,en,ja){fix(no,en,it=>{it.ja=ja;});}
+function setEn(no,en,en2,ja){fix(no,en,it=>{it.en=en2;if(ja)it.ja=ja;});}
+// ユーザー指定
+add(12,'course option','履修科目');
+add(14,'demand for A','Aの需要');
+setEn(16,'improvement toward A','toward the end of the year','年末に向けて');
+add(20,'be expected to V','Vすると期待される');
+setEn(25,'profitability','reach profitability','黒字化する');
+setEn(32,'be leaV-ing','be leaving A','Aを去る予定である');fix(32,'be leaving A',it=>{it.note='現在進行形で近い未来の予定を表す';});
+add(51,'every word and phrase','一語一句');
+fix(70,'whoever',it=>{it.note='whoever ＝ anyone who（is は要らない）。この文の Anyone interested in ～ は Anyone (who is) interested の who is が省略された形';});
+add(70,'anyone interested in A','Aに興味がある人は誰でも','Anyone (who is) interested の who is が省略された形');
+fix(75,'conclude',it=>{it.no=349;it.en='conclude that S V';it.ja='SがVだと結論づける';it.note='conclude には「締めくくる」の意味もある';});
+add(77,'strategic partnership agreement','戦略的提携契約');
+add(89,'challenge','課題');
+add(98,'previous engagement','先約');
+setEn(101,'deliberation','have been in deliberations','討議を続ける');
+add(102,'for years to come','今後何年も');
+add(104,'engage in discussions','議論する');
+add(106,'for decades','何十年間も');
+add(110,'consumer electronics','家電');
+add(117,'restoration work','修復工事');
+setJa(145,'compliment A for V-ing','VしたことでAを称賛する');
+setJa(150,'financial aid','奨学金');
+fix(164,'since then',it=>{it.no=261;it.en='since（＝since then）';it.note='副詞の since。has since been expanded＝その後拡張された';});
+setEn(174,'Institute School','Independent School','私立学校');
+setEn(252,'be not always','not always');
+add(275,'as much as','〜と同じくらい、〜の限りでは、〜ではあるけれど','この問題の選択肢');
+add(275,'in the event of A','万が一Aが起きたら','この問題の選択肢');
+add(292,'application','申請書');
+del(342,'cause delays in the delivery');
+add(347,'be publicized','宣伝される');
+add(351,'instructions','手順');
+// 誤字脱字・明らかな誤り
+setJa(10,'managed to V','なんとかVする、思いがけずVする');
+setJa(13,'reliable','信頼できる');
+setJa(107,'state','州');
+setJa(113,'A be drawn to B','AはBに引きつけられる');
+setJa(114,'strengthen','～を強化する');
+fix(121,'obtain a loan to A of B from C',it=>{it.ja='CからAへのBの貸し出しを取り付ける';});
+setJa(121,'be instrumental in V-ing','Vするのに貢献する');
+setEn(132,'interact with','interact with A','Aと交流する');
+setEn(133,"break people's dependance on A","break people's dependence on A");
+setEn(82,'have A with them at all time','have A with them at all times');
+setEn(100,'for five consequtive years','for five consecutive years');
+setEn(183,'inquire','inquiry','問い合わせ');
+setJa(183,'warranty form','保証書');
+setEn(183,'email address provided A','e-mail address provided on A');
+setJa(212,'sign up A for B','AをBに申し込ませる（登録する）');
+setJa(213,'have A done','Aを～してもらう');
+setJa(213,'have A do','Aに～してもらう（させる）');
+setJa(254,'valued at A','Aと評価された');
+setEn(277,'manage relationship','manage the relationships between A and B','AとBの関係を取り持つ');
+fix(302,'accept old equipments',it=>{it.en='accept old equipment';it.note='equipment は不可算名詞なので s は付かない';});
+setEn(304,'with the exception','with the exception of A','Aを除いて');
+setEn(307,'so as','so as to V','Vするように（目的）');
+setEn(312,'room divider','room divider','間仕切り');
+setJa(349,'relocate the business','事業所を移転する');
+setEn(358,'whether submitted electrically or by mail','whether submitted electronically or by mail');
+setEn(360,'process with A','proceed with A','Aを進める');
+setEn(369,'pass registration','pass legislation');
+setEn(372,'for most indivisuals','for most individuals');
+setJa(373,'conceal','～を隠す');
+setJa(375,'prevent A from V-ing','AがVするのを防ぐ');
+setEn(385,'toward A to B','forward A to B','AをBに転送する');
+fix(421,'with care',it=>{it.ja='注意して（＝carefully）';});
+setEn(421,'scrap','scrape','こすること、擦り傷');
+setJa(422,'take on X','（戦略など）を取り入れる');
+setJa(424,'was supposed to V','Vするはずだった');
+setJa(424,'be supposed to V','Vすることになっている');
+setEn(456,'later for','later','のちに');
+setEn(458,'withstanding','withstand','～に耐える');
+setJa(460,'brightly','明るく');
+setEn(465,'manufacturers specifications',"manufacturer's specifications");
+setEn(480,'assume A that S V','assure A that S V','AにSがVすると保証する');
+setEn(484,'place emphasis A','place emphasis on A');
+setJa(488,'excessive request','過度な要求');
+fix(513,'firmly',it=>{it.note='副詞。↓と連動';});
+setEn(513,'so not <形容詞> as to V','not so <副詞> as to V','Vするほど<副詞>ではなく');
+setEn(513,'so <形容詞> as to V','so <副詞> as to V','Vするほど<副詞>に');
+setEn(515,'planing','planning');
+setEn(523,'meet a low','meet local laws','地域の法律を満たす');
+setJa(567,'only A','Aだけ');
+setEn(583,'undergo a training','undergo training');
+setJa(589,'hold A accountable','Aに責任を負わせる');
+setJa(597,'notably','特に、著しく');
+setJa(603,'would V','Vしたものだ');
+fix(641,'each of the <複数名詞>',it=>{it.ja='それぞれの<複数名詞>';it.note='単数扱い';});
+setJa(647,'promote A to B','AをBに昇進させる');
+setJa(661,'make advances','進歩する');
+setJa(663,'adjacent','隣接した');
+setJa(695,'practically every morning','ほぼ毎朝');
+setEn(706,'provide A of B','provide A for B');
+setEn(708,'apploximately <数詞(five to seven)>','approximately <数詞(five to seven)>');
+setJa(743,'ventilate','～を換気する');
+setEn(744,'absent is anticipated','a brief absence is anticipated','短い不在が見込まれる');
+setJa(754,'underestimate','過小評価する');
+fix(770,'relocate',it=>{it.note='自動詞・他動詞の両方';});
+setJa(799,'fast','速く');
+setEn(852,'company owned','company-owned');
+setEn(877,'stronger customer','stronger customer demand','高まる顧客需要');
+setEn(879,'consequent','consequently','その結果');
+del(899,'medal wear');   // Medalwear は店名
+setJa(899,'astound','～を愕然とさせる');
+setJa(903,'secretary','書記、秘書');
+setEn(904,'must be filed in','must be filled in','記入されなければならない');
+setEn(917,'hardly create new job','hardly create new jobs');
+setEn(917,'create few new job','create few new jobs');
+setEn(919,'happier V-ing A than V-ing B','be happier V-ing A than V-ing B','BするよりAするほうがよい');
+setEn(920,'demanding on A','depending on A','Aによって');
+setJa(939,'likely','有望な、見込みのある');
+setJa(956,'stock is limited','在庫に限りがある');
+setJa(971,'declare A B','AをBだと宣言する');
+setJa(980,'Whether A or B','AであろうとBであろうと');
+setEn(996,'work very closely A','work very closely with A');
+setJa(1004,'universal','普遍的な');
+setJa(1017,'contention','議論、主張');
+setEn(1039,'study','practices','慣行、慣習');
+out.forEach(i=>{i.note=i.note.replace(/不加算/g,'不可算').replace(/加算/g,'可算');});   // 加算→可算 の誤字
+// 2つ以上の意味は別の問題に分ける（括弧の中の「、」では切らない）
+function splitJa(ja){const ps=[];let d=0,b='';for(const c of ja){if('（(<＜['.includes(c))d++;if('）)>＞]'.includes(c))d--;if(d===0&&(c==='、'||c==='，')){ps.push(b);b='';}else b+=c;}ps.push(b);return ps.map(s=>s.trim()).filter(Boolean);}
+const whole=out.map(i=>Object.assign({},i));whole.sort((a,b)=>a.no-b.no);
+const split=[];for(const it of out){const ps=splitJa(it.ja);if(ps.length<2){split.push(it);continue;}ps.forEach((p,k)=>split.push(Object.assign({},it,{ja:p,sib:(k+1)+'/'+ps.length})));}
+const before=out.length;out.length=0;split.forEach(i=>out.push(i));console.log('split',before,'->',out.length);
 out.sort((a,b)=>a.no-b.no);
 const knock={};fs.readFileSync('knock.txt','utf8').trim().split('\n').forEach(l=>{const i=l.indexOf('|');knock[+l.slice(0,i)]=l.slice(i+1).trim();});
 const miss=out.filter(it=>!knock[it.no]).map(it=>it.no);
@@ -29,7 +157,42 @@ console.log(out.filter(it=>!it.ja).map(it=>it.no+' '+it.en));
 const usedNos=new Set(out.map(i=>i.no));const kn={};usedNos.forEach(n=>{if(knock[n])kn[n]=knock[n];});
 const jaAll={};fs.readFileSync('ja.txt','utf8').trim().split(/\r?\n/).forEach(l=>{const i=l.indexOf('|');jaAll[+l.slice(0,i)]=l.slice(i+1).trim();});
 const kj={};Object.keys(kn).forEach(n=>{if(jaAll[n])kj[n]=jaAll[n];else console.log('no ja',n);});
-fs.writeFileSync('gdata.json',JSON.stringify({items:out.map(i=>[i.no,i.en,i.ja,i.note,i.rel]),knock:kn,knockJa:kj}));
+fs.writeFileSync('gdata.json',JSON.stringify({items:out.map(i=>{const k=i.no+'|'+i.en+'|'+i.ja;return [i.no,i.en,i.ja,i.note,i.rel,(i.k0&&i.k0!==k)?i.k0:'',i.sib||''];}),knock:kn,knockJa:kj}));
 const src=fs.readFileSync('grammar.src.html','utf8');if(src.indexOf('/*DATA*/null')<0)throw new Error('no DATA slot');
 fs.writeFileSync('../../grammar.html',src.replace('/*DATA*/null',()=>fs.readFileSync('gdata.json','utf8')));console.log('wrote grammar.html');
 console.log('bytes',fs.statSync('gdata.json').size);
+// ---- 前置詞ドリル（prep.html）：前置詞の入った語句（2語以上）を、前置詞だけ空欄にして出す ----
+const PREPS=new Set('about above across after against along among around at before behind below beneath beside besides between beyond by despite down during except for from in inside into like near of off on onto opposite out outside over since through throughout to toward towards under underneath until up upon with within without'.split(' '));
+const PH2=/^(a|b|c|s|v|x|o|sv|one's|oneself|v-ing|v原形)$/i;
+function prepItems(){
+  const res=[];
+  for(const it of whole){
+    if(!it.ja||(it.no===261&&/^since（/.test(it.en)))continue;
+    const parts=it.en.split(/(\s+|[（）()＝=,、\[\]\/]|<[^>]*>)/).filter(p=>p!==''&&p!==undefined);
+    const words=parts.map((p,i)=>({p,i})).filter(o=>/^[A-Za-z][A-Za-z'’-]*$/.test(o.p));
+    if(words.length<2)continue;
+    const blanks=[];
+    words.forEach((o,k)=>{const w=o.p.toLowerCase();if(!PREPS.has(w))return;
+      if(w==='to'){const nx=(words[k+1]||{}).p||'';const pv=((words[k-1]||{}).p||'').toLowerCase();if(/^(ensure|blame|delay|come|retire|handle|be)$/i.test(nx)||(!nx&&pv==='likely')||pv==='only')return;if(/^(V|do|V原形)$/.test(nx)||/^V原形/.test(nx))return;const raw=parts.slice(o.i+1).join('').trim();if(/^V(?![-a-z])/.test(raw))return;}
+      blanks.push(o.i);});
+    if(!blanks.length)continue;
+    // 例文の中の同じ前置詞を探して空欄にする（語句の他の語のすぐ近くのもの）
+    const ex=(knock[it.no]||'').replace(/\[|\]/g,'');const toks=[];let m;const re=/[A-Za-z]+(?:['’][a-z]+)?/g;while((m=re.exec(ex)))toks.push({w:m[0],s:m.index,e:m.index+m[0].length});
+    const content=words.filter(o=>!PREPS.has(o.p.toLowerCase())&&!PH2.test(o.p)&&o.p.length>=3).map(o=>o.p.toLowerCase().replace(/[^a-z]/g,'')).map(w=>w.length>5?w.slice(0,w.length-2):w.slice(0,4));
+    const anchors=toks.map((t,i)=>content.some(c=>t.w.toLowerCase().startsWith(c))?i:-1).filter(i=>i>=0);
+    const used=new Set();const exBl=[];let last=-1;
+    blanks.forEach((pi,k)=>{const w=parts[pi].toLowerCase();
+      const occ=toks.map((t,i)=>t.w.toLowerCase()===w?i:-1).filter(i=>i>=0&&!used.has(i));
+      let pick=-1;
+      if(anchors.length){let bd=99;occ.forEach(i=>{const d=Math.min(Math.min(...anchors.map(a=>Math.abs(a-i)))+(i<last?3:0),last>=0&&i>last?i-last:99);if(d<bd&&d<=6){bd=d;pick=i;}});}
+      else if(occ.length===1)pick=occ[0];
+      if(pick>=0){used.add(pick);last=pick;exBl.push([toks[pick].s,toks[pick].e,k]);}});
+    exBl.sort((a,b)=>b[0]-a[0]);let exs=ex;exBl.forEach(([s,e,k])=>{exs=exs.slice(0,s)+'{{'+k+'|'+exs.slice(s,e)+'}}'+exs.slice(e);});
+    res.push([it.no,parts,blanks,it.ja,it.note,exs,it.rel||'']);
+  }
+  return res;
+}
+const pdata=prepItems();
+console.log('prep items',pdata.length,'with ex blank',pdata.filter(r=>/\{\{/.test(r[5])).length);
+fs.writeFileSync('pdata.json',JSON.stringify({items:pdata,knockJa:kj}));
+if(fs.existsSync('prep.src.html')){const ps=fs.readFileSync('prep.src.html','utf8');fs.writeFileSync('../../prep.html',ps.replace('/*DATA*/null',()=>fs.readFileSync('pdata.json','utf8')));console.log('wrote prep.html');}

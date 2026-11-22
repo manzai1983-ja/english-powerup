@@ -112,7 +112,7 @@
 <header>
   <h1>文法1000本ノック 意味ドリル</h1>
   <p>問題集のメモ（unknown）から出題します。<b>英語の語句と問題集の例文を見て、日本語の意味を書くか🎤で言って</b>ください。答え合わせで例文の訳も出ます。
-     同じ問題番号の語句はまとめて出ます。間違えたものほどよく出ます。<a href="quiz.html">Unknown 英作文ドリル</a></p>
+     同じ問題番号の語句はまとめて出ます。意味が2つ以上あるものは意味ごとに別の欄で出ます（どの欄にどちらを書いてもかまいません）。「← 前の問題」で戻れます。間違えたものほどよく出ます。<a href="prep.html">前置詞ドリル</a>・<a href="quiz.html">Unknown 英作文ドリル</a></p>
 </header>
 
 <div class="bar">
@@ -153,7 +153,7 @@
 /* items: [問題番号, 英語, 日本語の意味, 補足(※), 関係(≒/=/←→)]、knock: 問題番号 → 問題文（[ ] が正解の選択肢） */
 var DATA = /*DATA*/null;
 var LS = 'gk1000_';
-var GROUP_MAX = 5;
+var GROUP_MAX = 12;
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -168,7 +168,7 @@ function fmtTime(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.g
 var ITEMS = [], BYNO = {};
 DATA.items.forEach(function (r) {
   if (!r[2]) return;                       /* 意味が無いメモ（文法の注意書き）は出さない */
-  var it = { no: r[0], en: r[1], ja: r[2], note: r[3], rel: r[4], key: r[0] + '|' + r[1] + '|' + r[2], ex: DATA.knock[r[0]] || '' };
+  var it = { no: r[0], en: r[1], ja: r[2], note: r[3], rel: r[4], key: r[0] + '|' + r[1] + '|' + r[2], old: r[5] || '', sib: r[6] || '', ex: DATA.knock[r[0]] || '' };
   ITEMS.push(it); (BYNO[it.no] = BYNO[it.no] || []).push(it);
 });
 
@@ -208,12 +208,19 @@ function sayText(en) {
     .replace(/[\[\]()\/~+=]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 function plainEx(ex) { return ex.replace(/\[|\]/g, ''); }
+/* 読み上げで Mr. / Ms. などのドットを文の終わりと取られて間が空かないように */
+function speechFix(t) {
+  return String(t).replace(/\bMrs\./g, 'Missus').replace(/\bMr\./g, 'Mister').replace(/\bMs\./g, 'Miz').replace(/\bDr\./g, 'Doctor')
+    .replace(/\bSt\.(?= [A-Z])/g, 'Saint').replace(/\bJr\./g, 'Junior')
+    .replace(/\b(Inc|Corp|Co|Ltd|No|vs|etc)\.(?=\s*[a-z,0-9])/g, '$1')
+    .replace(/\b([AaPp])\.[Mm]\./g, function (m, a) { return a.toUpperCase() + 'M'; });
+}
 
 /* ============ 読み上げ・音声入力 ============ */
 function speak(text) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
-  var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.95;
+  var u = new SpeechSynthesisUtterance(speechFix(text)); u.lang = 'en-US'; u.rate = 0.95;
   var v = speechSynthesis.getVoices().filter(function (x) { return /^en(-|_)US/i.test(x.lang); })[0]; if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
@@ -268,6 +275,12 @@ function judgeJa(user, ja) {
 var ST = lsGet('stat', {});
 function stat(key) { return ST[key] || (ST[key] = { n: 0, ok: 0, ng: 0, near: 0, h: '', log: [], back: false }); }
 function save() { lsSet('stat', ST); }
+/* 語句を直したり意味ごとに分けたりしたものは、前の記録を引き継ぐ */
+(function () {
+  var ch = false;
+  ITEMS.forEach(function (it) { if (it.old && !ST[it.key] && ST[it.old]) { ST[it.key] = JSON.parse(JSON.stringify(ST[it.old])); ch = true; } });
+  if (ch) save();
+})();
 function isMastered(s) { return !s.back && s.log.length > 0 && s.log[0][1] === 'o'; }
 function isWeak(s) { return s.n > 0 && (s.ng + s.near * 0.5 >= 1) && s.h.slice(-2) !== 'oo'; }
 function record(it, r, user) {
@@ -295,7 +308,7 @@ function setRange() {
   var a = clampNo($('rFrom').value, 1), b = clampNo($('rTo').value, 1049); if (a > b) { var t = a; a = b; b = t; }
   $('rFrom').value = a; $('rTo').value = b;
   if (a === RNG[0] && b === RNG[1]) return;
-  RNG = [a, b]; lsSet('range', a + '-' + b); seqNo = a - 1; lsSet('seqNo', seqNo); next();
+  RNG = [a, b]; lsSet('range', a + '-' + b); seqNo = a - 1; lsSet('seqNo', seqNo); fresh(false);
 }
 function inRange(it) { return it.no >= RNG[0] && it.no <= RNG[1]; }
 var seqNo = lsGet('seqNo', 0);
@@ -338,36 +351,53 @@ function pickGroup() {
 }
 
 var cur = [], answered = false, sess = { n: 0, o: 0, x: 0 };
+/* 出したカードの履歴（← 前の問題 で戻れる）。{ items, users, res } res は欄ごとの { it, r, user } */
+var HIST = [], hpos = -1, HMAX = 60;
 var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-function next() {
-  note('');
-  cur = pickGroup(); answered = false;
-  var st = $('stage');
-  if (!cur.length) { st.innerHTML = '<div class="card empty">この条件で出せる問題がありません。出し方や問題番号の範囲を変えてください。</div>'; updateStatus(); return; }
-  var no = cur[0].no, ex = cur[0].ex;
+function next() {   /* 次へ：戻っている途中なら履歴を進め、最後なら新しい問題 */
+  if (hpos < HIST.length - 1) { hpos++; render(HIST[hpos]); return; }
+  fresh(true);
+}
+function fresh(keepCur) {   /* 新しい問題を出す（出し方や範囲を変えたときは、まだ答えていない今のカードを捨てる） */
+  HIST = HIST.slice(0, hpos + 1);
+  if (!keepCur && HIST.length && !HIST[HIST.length - 1].res) HIST.pop();
+  note(''); var g = pickGroup();
+  if (!g.length) { hpos = HIST.length - 1; cur = []; answered = false; $('stage').innerHTML = '<div class="card empty">この条件で出せる問題がありません。出し方や問題番号の範囲を変えてください。</div>' + (HIST.length ? '<div class="acts"><button id="btnBack">← 前の問題</button></div>' : ''); if ($('btnBack')) $('btnBack').onclick = back; updateStatus(); return; }
+  HIST.push({ items: g, users: null, res: null }); if (HIST.length > HMAX) HIST.shift();
+  hpos = HIST.length - 1; render(HIST[hpos]);
+}
+function back() { if (hpos > 0) { hpos--; note(''); render(HIST[hpos]); window.scrollTo(0, 0); } }
+function render(e) {
+  cur = e.items; answered = !!e.res;
+  var st = $('stage'), no = cur[0].no, ex = cur[0].ex, past = hpos < HIST.length - 1;
   var h = '<div class="card">';
+  if (past || e.res) h += '<div class="grouphd">' + (past ? '前に出した問題です（' + (HIST.length - 1 - hpos) + ' つ前）。' : '') + (e.res ? '答え合わせ済み' : '') + '</div>';
   if (cur.length > 1) h += '<div class="grouphd">No.' + pad4(no) + ' の語句 ' + cur.length + ' つをまとめて出しています。</div>';
   h += '<div class="ex-src">問題集 No.' + pad4(no) + ' の例文 <button type="button" id="say">▶ 読み上げ</button></div>';
   h += '<div class="ex" id="exbox">' + markEx(ex, cur.map(function (it) { return it.en; }).join(' ')) + '</div>';
   h += '<div class="exja" id="exja" hidden><b>訳</b>' + esc(DATA.knockJa[no] || '（訳がありません）') + '</div>';
   cur.forEach(function (it, i) {
-    var s = stat(it.key);
+    var s = stat(it.key), sp = it.sib ? it.sib.split('/') : null;
     h += '<div class="q" id="q' + i + '"><div class="meta">' + (cur.length > 1 ? '<span class="qn">' + (i + 1) + '</span>' : '') +
+      (sp ? '<span class="tag">意味が ' + sp[1] + ' つ（' + sp[0] + ' つ目）</span>' : '') +
       (s.n ? '<span class="tag' + (isWeak(s) ? ' weak' : '') + '">' + s.n + '回目' + (isWeak(s) ? '・苦手' : '') + '</span>' : '<span class="tag">はじめて</span>') + '</div>' +
       '<div class="phrase">' + (it.rel ? '<span class="rel">' + esc(it.rel) + '</span>' : '') + esc(it.en) + (sayText(it.en) ? '<button type="button" class="say" id="sayp' + i + '" aria-label="読み上げ">▶ 読む</button>' : '') + '</div>' +
-      '<div class="inrow"><input id="ans' + i + '" placeholder="日本語の意味" autocomplete="off" enterkeyhint="' + (i < cur.length - 1 ? 'next' : 'done') + '">' +
+      '<div class="inrow"><input id="ans' + i + '" placeholder="' + (sp ? '意味を1つ（もう1つは別の欄に）' : '日本語の意味') + '" autocomplete="off" enterkeyhint="' + (i < cur.length - 1 ? 'next' : 'done') + '">' +
       '<button class="iconbtn" id="mic' + i + '" type="button" aria-label="声で答える">' + MIC + '</button></div>' +
       '<div id="res' + i + '"></div></div>';
   });
-  h += '<div class="acts" id="qacts"><button class="primary" id="btnCheck">答え合わせ</button><button id="btnGive">わからない</button><span class="kbd">Enter で次の欄・最後の欄で答え合わせ</span></div>';
-  h += '<div class="acts" id="nacts" hidden><button class="primary" id="btnNext">次の問題</button></div></div>';
+  var bk = hpos > 0 ? '<button id="btnBack1">← 前の問題</button>' : '';
+  h += '<div class="acts" id="qacts">' + bk + '<button class="primary" id="btnCheck">答え合わせ</button><button id="btnGive">わからない</button><span class="kbd">Enter で次の欄・最後の欄で答え合わせ</span></div>';
+  h += '<div class="acts" id="nacts" hidden>' + bk.replace('btnBack1', 'btnBack2') + '<button class="primary" id="btnNext">' + (past ? '次へ →' : '次の問題') + '</button></div></div>';
   st.innerHTML = h;
   $('say').onclick = function () { speak(plainEx(ex)); };
   cur.forEach(function (it, i) {
     var inp = $('ans' + i);
-    inp.onkeydown = function (e) {
-      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
-      e.preventDefault(); if (i < cur.length - 1) $('ans' + (i + 1)).focus(); else check(false);
+    if (!e.res && e.users) inp.value = e.users[i] || '';
+    inp.oninput = function () { (e.users = e.users || [])[i] = inp.value; };
+    inp.onkeydown = function (ev) {
+      if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return;
+      ev.preventDefault(); if (i < cur.length - 1) $('ans' + (i + 1)).focus(); else check(false);
     };
     $('mic' + i).onclick = function () { startRecog(inp, this); };
     if ($('sayp' + i)) $('sayp' + i).onclick = function () { speak(sayText(it.en)); };
@@ -375,25 +405,51 @@ function next() {
   $('btnCheck').onclick = function () { check(false); };
   $('btnGive').onclick = function () { check(true); };
   $('btnNext').onclick = next;
-  if (!('ontouchstart' in window)) $('ans0').focus();
+  if ($('btnBack1')) $('btnBack1').onclick = back;
+  if ($('btnBack2')) $('btnBack2').onclick = back;
+  if (e.res) {
+    e.res.forEach(function (x, i) { var inp = $('ans' + i); inp.value = x.user; inp.disabled = true; showResult(x, i); });
+    $('exja').hidden = false; $('qacts').hidden = true; $('nacts').hidden = false;
+  } else if (!('ontouchstart' in window)) $('ans0').focus();
   updateStatus(); updateSeq();
 }
-var VTXT = { o: '○ 正解', n: '△ おしい', x: '× 不正解' }, VCLS = { o: 'ok', n: 'near', x: 'ng' };
+var VTXT = { o: '○ 正解', n: '△ おしい', x: '× 不正解' }, VCLS = { o: 'ok', n: 'near', x: 'ng' }, VRANK = { o: 2, n: 1, x: 0 };
+/* 意味を分けた語句（同じ英語が並ぶ欄）は、どの欄にどちらの意味を書いても合うように、いちばん合う組み合わせで採点する */
+function perms(a) { if (a.length <= 1) return [a]; var out = []; a.forEach(function (x, i) { perms(a.slice(0, i).concat(a.slice(i + 1))).forEach(function (p) { out.push([x].concat(p)); }); }); return out; }
 function check(giveup) {
-  if (answered) return; answered = true;
+  var e = HIST[hpos];
+  if (answered || !e) return; answered = true;
   if (recogOn) recog.stop();
-  cur.forEach(function (it, i) {
-    var user = giveup ? '' : $('ans' + i).value.trim(), r = giveup ? 'x' : judgeJa(user, it.ja);
+  var users = cur.map(function (it, i) { return giveup ? '' : $('ans' + i).value.trim(); });
+  var slotItem = cur.slice(), slotR = users.map(function (u, i) { return giveup ? 'x' : judgeJa(u, cur[i].ja); });
+  if (!giveup) {
+    var groups = {};
+    cur.forEach(function (it, i) { if (it.sib) (groups[it.en] = groups[it.en] || []).push(i); });
+    Object.keys(groups).forEach(function (k) {
+      var idx = groups[k]; if (idx.length < 2 || idx.length > 5) return;
+      var best = null, bestSc = -1;
+      perms(idx).forEach(function (p) {   /* p[j] ＝ 欄 idx[j] に当てる意味 */
+        var sc = 0; idx.forEach(function (slot, j) { sc += VRANK[judgeJa(users[slot], cur[p[j]].ja)]; });
+        if (sc > bestSc) { bestSc = sc; best = p; }
+      });
+      idx.forEach(function (slot, j) { slotItem[slot] = cur[best[j]]; slotR[slot] = judgeJa(users[slot], cur[best[j]].ja); });
+    });
+  }
+  e.users = users; e.res = [];
+  cur.forEach(function (x, i) {
+    var it = slotItem[i], r = slotR[i], user = users[i];
     $('ans' + i).disabled = true;
     record(it, r, user); sess.n++; if (r === 'o') sess.o++; else if (r === 'x') sess.x++;
-    showResult(it, i, r, user);
+    e.res.push({ it: it, r: r, user: user });
+    showResult(e.res[i], i);
   });
   $('exja').hidden = false;
   if ($('mode').value === 'seq') { seqNo = cur[0].no; lsSet('seqNo', seqNo); }
   $('qacts').hidden = true; $('nacts').hidden = false; $('btnNext').focus();
   updateStatus(); renderLists();
 }
-function showResult(it, i, r, user) {
+function showResult(x, i) {
+  var it = x.it, r = x.r, user = x.user;
   var h = '<div class="result"><span class="verdict ' + VCLS[r] + '">' + VTXT[r] + '</span>' +
     '<div class="lbl">意味</div><div class="answer">' + esc(it.ja) + '</div>' +
     (it.note ? '<div class="note">※ ' + esc(it.note) + '</div>' : '') +
@@ -405,8 +461,8 @@ function showResult(it, i, r, user) {
   [].forEach.call(box.querySelectorAll('.fix button'), function (b) {
     b.onclick = function () {
       var k = b.getAttribute('data-k'); regrade(it, k);
-      if (r === 'o') sess.o--; else if (r === 'x') sess.x--; if (k === 'o') sess.o++; else if (k === 'x') sess.x++;
-      showResult(it, i, k, user); updateStatus(); renderLists();
+      if (x.r === 'o') sess.o--; else if (x.r === 'x') sess.x--; if (k === 'o') sess.o++; else if (k === 'x') sess.x++;
+      x.r = k; showResult(x, i); updateStatus(); renderLists();
     };
   });
 }
@@ -444,10 +500,10 @@ function renderLists() {
 $('rFrom').onchange = setRange; $('rTo').onchange = setRange;
 [$('rFrom'), $('rTo')].forEach(function (el) { el.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); setRange(); } }; });
 $('rAll').onclick = function () { $('rFrom').value = 1; $('rTo').value = 1049; setRange(); };
-$('mode').onchange = function () { lsSet('mode', this.value); next(); };
-$('seqGo').onclick = function () { var v = clampNo($('seqJump').value, NaN); if (isNaN(v)) return; if (v < RNG[0] || v > RNG[1]) { note('No.' + v + ' は範囲（' + RNG[0] + '〜' + RNG[1] + '）の外です。'); return; } seqNo = v - 1; lsSet('seqNo', seqNo); next(); };
+$('mode').onchange = function () { lsSet('mode', this.value); fresh(false); };
+$('seqGo').onclick = function () { var v = clampNo($('seqJump').value, NaN); if (isNaN(v)) return; if (v < RNG[0] || v > RNG[1]) { note('No.' + v + ' は範囲（' + RNG[0] + '〜' + RNG[1] + '）の外です。'); return; } seqNo = v - 1; lsSet('seqNo', seqNo); fresh(false); };
 $('seqJump').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('seqGo').click(); } };
-$('seqTop').onclick = function () { seqNo = RNG[0] - 1; lsSet('seqNo', seqNo); next(); };
+$('seqTop').onclick = function () { seqNo = RNG[0] - 1; lsSet('seqNo', seqNo); fresh(false); };
 $('btnExport').onclick = function () {
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ stat: ST }, null, 1)], { type: 'application/json' }));
   a.download = 'grammar1000-record-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
@@ -455,10 +511,10 @@ $('btnExport').onclick = function () {
 $('btnImport').onclick = function () { $('importFile').click(); };
 $('importFile').onchange = function () {
   var f = this.files[0]; if (!f) return; var rd = new FileReader();
-  rd.onload = function () { try { var d = JSON.parse(rd.result); if (!d.stat) throw 0; ST = d.stat; save(); renderLists(); next(); note('記録を読み込みました。'); } catch (e) { note('読み込めませんでした。書き出したファイルを選んでください。'); } };
+  rd.onload = function () { try { var d = JSON.parse(rd.result); if (!d.stat) throw 0; ST = d.stat; save(); renderLists(); fresh(false); note('記録を読み込みました。'); } catch (e) { note('読み込めませんでした。書き出したファイルを選んでください。'); } };
   rd.readAsText(f);
 };
-$('btnReset').onclick = function () { if (!confirm('この端末の解答記録をすべて消します。よろしいですか？')) return; ST = {}; save(); recent = []; lsSet('recent', []); sess = { n: 0, o: 0, x: 0 }; renderLists(); next(); };
+$('btnReset').onclick = function () { if (!confirm('この端末の解答記録をすべて消します。よろしいですか？')) return; ST = {}; save(); recent = []; lsSet('recent', []); sess = { n: 0, o: 0, x: 0 }; HIST = []; hpos = -1; renderLists(); fresh(false); };
 renderLists(); next();
 </script>
 </body>
