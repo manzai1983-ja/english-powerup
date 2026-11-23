@@ -36,6 +36,8 @@
   header p { margin: 0; color: var(--muted); font-size: .9rem; }
   header a { color: var(--accent); }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 10px; }
+  .bar .sel { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); max-width: 100%; }
+  .bar .sel span { white-space: nowrap; }
   .bar select { font: inherit; font-size: .88rem; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); max-width: 100%; }
   .rng { display: flex; align-items: center; gap: 4px; font-size: .88rem; color: var(--muted); }
   .rng input { font: inherit; font-size: .9rem; width: 5.2em; padding: 6px 6px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -118,13 +120,20 @@
 
 <div class="bar">
   <span class="rng">No.<input id="rFrom" type="number" min="1" max="1049" inputmode="numeric" aria-label="範囲のはじめ">〜<input id="rTo" type="number" min="1" max="1049" inputmode="numeric" aria-label="範囲のおわり"><button type="button" id="rAll">全部</button></span>
-  <select id="mode" aria-label="出し方">
+  <label class="sel"><span>順番</span><select id="order" aria-label="順番">
     <option value="seq">番号順（範囲のはじめから順に）</option>
-    <option value="auto">おまかせ（まだ出ていないもの→苦手多め）</option>
-    <option value="weak">苦手を多めにランダム</option><option value="onlyweak">苦手だけ</option>
-    <option value="new">まだ出ていないもの</option><option value="flat">完全ランダム</option>
-    <option value="mastered">一発正解したもの（ふだんは出ない）</option>
-  </select>
+    <option value="auto">ランダム・おまかせ（まだ出ていないもの→苦手多め）</option>
+    <option value="weak">ランダム・苦手を多めに</option>
+    <option value="flat">ランダム・完全に均等</option>
+  </select></label>
+  <label class="sel"><span>対象</span><select id="target" aria-label="対象（正解・不正解）">
+    <option value="normal">ふだん（一発正解したものは出さない）</option>
+    <option value="all">すべて（一発正解したものも出す）</option>
+    <option value="new">まだ出ていないもの</option>
+    <option value="wrong">間違えた（×・△）ことがあるもの</option>
+    <option value="onlyweak">苦手だけ</option>
+    <option value="mastered">一発正解したものだけ</option>
+  </select></label>
 </div>
 <div class="seqbar" id="seqbar" hidden>次は <b id="seqNext"></b>　<label>No.<input id="seqJump" type="number" min="1" max="1049" inputmode="numeric"></label><button type="button" id="seqGo">から始める</button><button type="button" id="seqTop">範囲のはじめに戻る</button></div>
 <p class="status" id="status"></p>
@@ -302,8 +311,14 @@ var NOS = Object.keys(BYNO).map(Number).sort(function (a, b) { return a - b; });
 var RNG = [1, 1049];
 (function () {
   var r = lsGet('range', ''); if (r) { var p = String(r).split('-'); RNG = [+p[0] || 1, +p[1] || 1049]; }
-  $('rFrom').value = RNG[0]; $('rTo').value = RNG[1]; $('mode').value = lsGet('mode', 'auto');
+  $('rFrom').value = RNG[0]; $('rTo').value = RNG[1];
+  /* 以前の「出し方」1つの設定（gk1000_mode）を、順番と対象の2つに引き継ぐ */
+  var OLD = { seq: ['seq', 'all'], auto: ['auto', 'normal'], weak: ['weak', 'normal'], onlyweak: ['weak', 'onlyweak'], 'new': ['flat', 'new'], flat: ['flat', 'normal'], mastered: ['flat', 'mastered'] };
+  var o = OLD[lsGet('mode', 'auto')] || OLD.auto;
+  $('order').value = lsGet('order', o[0]); $('target').value = lsGet('target', o[1]);
+  if (!$('order').value) $('order').value = 'auto'; if (!$('target').value) $('target').value = 'normal';
 })();
+function isSeq() { return $('order').value === 'seq'; }
 function clampNo(v, d) { v = parseInt(v, 10); if (isNaN(v)) return d; return Math.max(1, Math.min(1049, v)); }
 function setRange() {
   var a = clampNo($('rFrom').value, 1), b = clampNo($('rTo').value, 1049); if (a > b) { var t = a; a = b; b = t; }
@@ -314,22 +329,22 @@ function setRange() {
 function inRange(it) { return it.no >= RNG[0] && it.no <= RNG[1]; }
 var seqNo = lsGet('seqNo', 0);
 function pool() {
-  var mode = $('mode').value;
+  var tg = $('target').value;
   return ITEMS.filter(function (it) {
     if (!inRange(it)) return false;
-    if (mode === 'seq') return true;
     var s = stat(it.key);
-    if (mode === 'mastered') return isMastered(s);
-    if (isMastered(s)) return false;
-    if (mode === 'onlyweak') return isWeak(s);
-    if (mode === 'new') return s.n === 0;
-    return true;
+    if (tg === 'all') return true;
+    if (tg === 'mastered') return isMastered(s);
+    if (tg === 'new') return s.n === 0;
+    if (tg === 'wrong') return s.ng + s.near > 0;
+    if (tg === 'onlyweak') return isWeak(s);
+    return !isMastered(s);
   });
 }
 function weight(it) {
-  var s = stat(it.key), mode = $('mode').value;
-  if (mode === 'flat' || mode === 'mastered' || mode === 'new') return 1;
-  if (mode === 'auto' && s.n === 0) return 6;
+  var s = stat(it.key), od = $('order').value;
+  if (od === 'flat') return 1;
+  if (od === 'auto' && s.n === 0) return 6;
   var w = 1 + 4 * (s.ng + 0.5 * s.near + 0.5) / (s.n + 1);
   if (isWeak(s)) w += 2;
   return w;
@@ -337,7 +352,7 @@ function weight(it) {
 var recent = lsGet('recent', []);
 function pickGroup() {
   var p = pool(); if (!p.length) return [];
-  if ($('mode').value === 'seq') {
+  if (isSeq()) {
     var nos = p.map(function (it) { return it.no; }), nx = nos.filter(function (n) { return n > seqNo; });
     var no = nx.length ? Math.min.apply(null, nx) : Math.min.apply(null, nos);
     if (!nx.length && seqNo >= RNG[0]) note('範囲の最後まで終わったので、はじめ（No.' + pad4(no) + '）に戻りました。');
@@ -378,7 +393,7 @@ function fresh(keepCur) {   /* 新しい問題を出す（出し方や範囲を�
   HIST = HIST.slice(0, hpos + 1);
   if (!keepCur && HIST.length && !HIST[HIST.length - 1].res) HIST.pop();
   note(''); var g = pickGroup();
-  if (!g.length) { hpos = HIST.length - 1; cur = []; answered = false; $('stage').innerHTML = '<div class="card empty">この条件で出せる問題がありません。出し方や問題番号の範囲を変えてください。</div>' + (HIST.length ? '<div class="acts"><button id="btnBack">← 前の問題</button></div>' : ''); if ($('btnBack')) $('btnBack').onclick = back; updateStatus(); return; }
+  if (!g.length) { hpos = HIST.length - 1; cur = []; answered = false; $('stage').innerHTML = '<div class="card empty">この条件で出せる問題がありません。対象や問題番号の範囲を変えてください。</div>' + (HIST.length ? '<div class="acts"><button id="btnBack">← 前の問題</button></div>' : ''); if ($('btnBack')) $('btnBack').onclick = back; updateStatus(); return; }
   HIST.push({ items: g, users: null, res: null }); if (HIST.length > HMAX) HIST.shift();
   hpos = HIST.length - 1; render(HIST[hpos]);
 }
@@ -460,7 +475,7 @@ function check(giveup) {
     showResult(e.res[i], i);
   });
   $('exja').hidden = false;
-  if ($('mode').value === 'seq') { seqNo = cur[0].no; lsSet('seqNo', seqNo); }
+  if (isSeq()) { seqNo = cur[0].no; lsSet('seqNo', seqNo); }
   $('qacts').hidden = true; $('nacts').hidden = false; $('btnNext').focus();
   updateStatus(); renderLists();
 }
@@ -489,7 +504,7 @@ function histHtml(it) {
   }).join('　') + '</div>';
 }
 function updateSeq() {
-  var on = $('mode').value === 'seq'; $('seqbar').hidden = !on; if (!on) return;
+  var on = isSeq(); $('seqbar').hidden = !on; if (!on) return;
   $('seqNext').textContent = cur.length ? 'No.' + pad4(cur[0].no) + '（範囲 ' + RNG[0] + '〜' + RNG[1] + '）' : '';
 }
 function updateStatus() {
@@ -516,7 +531,8 @@ function renderLists() {
 $('rFrom').onchange = setRange; $('rTo').onchange = setRange;
 [$('rFrom'), $('rTo')].forEach(function (el) { el.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); setRange(); } }; });
 $('rAll').onclick = function () { $('rFrom').value = 1; $('rTo').value = 1049; setRange(); };
-$('mode').onchange = function () { lsSet('mode', this.value); fresh(false); };
+$('order').onchange = function () { lsSet('order', this.value); fresh(false); };
+$('target').onchange = function () { lsSet('target', this.value); fresh(false); };
 $('seqGo').onclick = function () { var v = clampNo($('seqJump').value, NaN); if (isNaN(v)) return; if (v < RNG[0] || v > RNG[1]) { note('No.' + v + ' は範囲（' + RNG[0] + '〜' + RNG[1] + '）の外です。'); return; } seqNo = v - 1; lsSet('seqNo', seqNo); fresh(false); };
 $('seqJump').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('seqGo').click(); } };
 $('seqTop').onclick = function () { seqNo = RNG[0] - 1; lsSet('seqNo', seqNo); fresh(false); };
