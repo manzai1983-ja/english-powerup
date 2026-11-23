@@ -53,6 +53,8 @@
   .en { font-family: var(--font-en); font-size: 1.12rem; font-weight: 700; word-break: break-word; }
   .rel { font-family: var(--font-jp); font-size: .8rem; color: var(--muted); font-weight: 400; margin-right: 5px; }
   .ja { font-weight: 700; color: var(--ok); }
+  .shw { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+  .shw:hover .ja { text-decoration: underline dotted; text-underline-offset: 3px; }
   .hid { display: inline-block; min-width: 6em; color: transparent; background: var(--rule-soft); border-radius: 6px; border: 0; font: inherit; font-size: .78rem; cursor: pointer; padding: 1px 10px; }
   .hid::after { content: "タップで表示"; color: var(--faint); }
   .nt { grid-column: 1 / -1; font-size: .8rem; color: var(--muted); }
@@ -65,7 +67,7 @@
 <header>
   <h1>答えの一覧（意味ドリル）</h1>
   <p><a href="grammar.html">意味ドリル</a>で出る語句と問題集の例文を、問題番号の順にすべて載せています。<b>答え（日本語の意味・例文の訳）は最初は隠してあります。</b>
-     隠れている所をタップするとその語句だけ、問題番号の横の「答えを見る」でその番号の分が開きます。上の「答えを表示」でまとめて切り替えられます。</p>
+     隠れている所をタップするとその語句だけ出て、出ている答えをもう一度タップすると隠れます。問題番号の横の「答えを見る」／「隠す」でその番号の分をまとめて切り替えます。上の「答えを表示」でまとめて切り替えられます。</p>
 </header>
 
 <div class="ctl">
@@ -140,15 +142,15 @@ function markEx(ex, en) {
 var OPENG = {}, OPENI = {};
 function allOn() { return $('showAns').getAttribute('aria-pressed') === 'true'; }
 function grpHTML(g) {
-  var gOpen = allOn() || OPENG[g.no];
+  var gOpen = (g.no in OPENG) ? OPENG[g.no] : allOn();
   var h = '<section class="grp" id="g' + g.no + '"><div class="ghd"><span class="qn">No.' + pad4(g.no) + '</span>' +
-    (allOn() ? '' : '<button type="button" class="show" data-g="' + g.no + '">' + (OPENG[g.no] ? '隠す' : '答えを見る') + '</button>') + '</div>';
+    '<button type="button" class="show" data-g="' + g.no + '">' + (gOpen ? '隠す' : '答えを見る') + '</button></div>';
   if (g.ex) h += '<div class="ex">' + markEx(g.ex, g.items.map(function (x) { return x.en; }).join(' / ')) + '</div>';
   if (g.ja && $('showJa').checked && gOpen) h += '<div class="exja">' + esc(g.ja) + '</div>';
   g.items.forEach(function (it, i) {
-    var k = g.no + ':' + i, open = gOpen || OPENI[k];
+    var k = g.no + ':' + i, open = (k in OPENI) ? OPENI[k] : gOpen;
     h += '<div class="it"><div class="en">' + (it.rel ? '<span class="rel">' + esc(it.rel) + '</span>' : '') + esc(it.en) + '</div>' +
-      '<div>' + (open ? '<span class="ja">' + esc(it.ja.join('／')) + '</span>' : '<button type="button" class="hid" data-i="' + k + '" aria-label="答えを表示">答え</button>') + '</div>' +
+      '<div>' + (open ? '<button type="button" class="shw" data-i="' + k + '" data-o="1" title="タップで隠す" aria-label="答えを隠す"><span class="ja">' + esc(it.ja.join('／')) + '</span></button>' : '<button type="button" class="hid" data-i="' + k + '" aria-label="答えを表示">答え</button>') + '</div>' +
       (open && it.note.length ? '<div class="nt">※ ' + esc(it.note.join('／')) + '</div>' : '') + '</div>';
   });
   return h + '</section>';
@@ -169,13 +171,13 @@ function render() {
 function redraw(no) { var el = $('g' + no); if (el) el.outerHTML = grpHTML(BYNO[no]); }
 
 $('list').addEventListener('click', function (e) {
-  var b = e.target.closest('.show, .hid'); if (!b) return;
-  if (b.dataset.g) { var no = +b.dataset.g; OPENG[no] = !OPENG[no]; if (!OPENG[no]) Object.keys(OPENI).forEach(function (k) { if (k.split(':')[0] == no) delete OPENI[k]; }); redraw(no); }
-  else { var k = b.dataset.i; OPENI[k] = true; redraw(+k.split(':')[0]); }
+  var b = e.target.closest('.show, .hid, .shw'); if (!b) return;
+  if (b.dataset.g) { var no = +b.dataset.g, was = (no in OPENG) ? OPENG[no] : allOn(); OPENG[no] = !was; Object.keys(OPENI).forEach(function (k) { if (k.split(':')[0] == no) delete OPENI[k]; }); redraw(no); }
+  else { var k = b.dataset.i; OPENI[k] = !b.dataset.o; redraw(+k.split(':')[0]); }
 });
 $('showAns').onclick = function () {
   var on = !allOn(); this.setAttribute('aria-pressed', on); this.textContent = on ? '答えを隠す' : '答えを表示';
-  if (!on) { OPENG = {}; OPENI = {}; }
+  OPENG = {}; OPENI = {};
   render();
 };
 $('showJa').onchange = render;

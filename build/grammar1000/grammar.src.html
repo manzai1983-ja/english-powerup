@@ -131,6 +131,8 @@
   .lr .ja { font-weight: 700; color: var(--ok); }
   .lr .nt { display: block; font-size: .78rem; color: var(--muted); font-weight: 400; }
   .lr .mk { font-size: .7rem; color: var(--ng); border: 1px solid var(--ng); border-radius: 999px; padding: 0 6px; margin-left: 6px; font-family: var(--font-jp); font-weight: 400; white-space: nowrap; }
+  .shw { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
+  .shw:hover .ja { text-decoration: underline dotted; text-underline-offset: 3px; }
   .hid { min-width: 6em; color: transparent; background: var(--rule-soft); border-radius: 6px; border: 0; font: inherit; font-size: .78rem; cursor: pointer; padding: 1px 10px; text-align: left; }
   .hid::after { content: "タップで表示"; color: var(--faint); }
   @media (max-width: 520px) { .lr { grid-template-columns: 3.2em minmax(0, 1fr); } .lr > div:last-child { grid-column: 2; } .lcnt { margin-left: 0; } }
@@ -185,7 +187,7 @@
 </div>
 
 <div id="viewL" hidden>
-<p class="note">答えは最初は隠してあります。隠れている所をタップするとその語句だけ、上の「答えを表示」で全部が出ます。例文つきの一覧は<a href="grammar-answers.html">こちら</a>。</p>
+<p class="note">答えは最初は隠してあります。隠れている所をタップするとその語句だけ出て、出ている答えをもう一度タップすると隠れます。上の「答えを表示」で全部が出ます。例文つきの一覧は<a href="grammar-answers.html">こちら</a>。</p>
 <div class="lst" id="lList"></div>
 </div>
 
@@ -620,12 +622,12 @@ var LG = [];
 var LOPEN = {};
 function lAll() { return $('lShow').getAttribute('aria-pressed') === 'true'; }
 function lRow(g, r, i, first) {
-  var k = g.no + ':' + i, open = lAll() || LOPEN[k];
+  var k = g.no + ':' + i, open = (k in LOPEN) ? LOPEN[k] : lAll();
   var ng = 0, weak = false; r.items.forEach(function (it) { var s = stat(it.key); ng += s.ng; if (isWeak(s)) weak = true; });
   var notes = []; r.items.forEach(function (it) { if (it.note && notes.indexOf(it.note) < 0) notes.push(it.note); });
   return '<div class="lr"><span class="no">' + (first ? 'No.' + pad4(g.no) : '') + '</span>' +
     '<div class="en">' + (r.rel ? '<span class="rel">' + esc(r.rel) + '</span>' : '') + esc(r.en) + (weak ? '<span class="mk">苦手</span>' : ng ? '<span class="mk">×' + ng + '</span>' : '') + '</div>' +
-    '<div>' + (open ? '<span class="ja">' + esc(r.items.map(function (it) { return it.ja; }).join('／')) + '</span>' + (notes.length ? '<span class="nt">※ ' + esc(notes.join('／')) + '</span>' : '')
+    '<div>' + (open ? '<button type="button" class="shw" data-k="' + k + '" data-o="1" title="タップで隠す" aria-label="答えを隠す"><span class="ja">' + esc(r.items.map(function (it) { return it.ja; }).join('／')) + '</span>' + (notes.length ? '<span class="nt">※ ' + esc(notes.join('／')) + '</span>' : '') + '</button>'
       : '<button type="button" class="hid" data-k="' + k + '" aria-label="答えを表示">答え</button>') + '</div></div>';
 }
 function lRowOk(r) { var tg = $('lTarget').value; return r.items.some(function (it) { return okTarget(it, tg); }); }
@@ -638,10 +640,10 @@ function renderL() {
   $('lCnt').textContent = '問題 ' + gs.length + ' 問・語句 ' + n + ' 件';
 }
 $('lList').addEventListener('click', function (e) {
-  var b = e.target.closest('.hid'); if (!b) return; var k = b.getAttribute('data-k'); LOPEN[k] = true;
+  var b = e.target.closest('.hid, .shw'); if (!b) return; var k = b.getAttribute('data-k'); LOPEN[k] = !b.getAttribute('data-o');
   var no = +k.split(':')[0], el = $('lg' + no); if (el) el.outerHTML = lGroup(LG.filter(function (g) { return g.no === no; })[0]);
 });
-$('lShow').onclick = function () { var on = !lAll(); this.setAttribute('aria-pressed', on); this.textContent = on ? '答えを隠す' : '答えを表示'; if (!on) LOPEN = {}; renderL(); };
+$('lShow').onclick = function () { var on = !lAll(); this.setAttribute('aria-pressed', on); this.textContent = on ? '答えを隠す' : '答えを表示'; LOPEN = {}; renderL(); };
 /* 一覧の対象は出題タブと同じ選択肢（既定は「すべて」） */
 $('lTarget').innerHTML = $('target').innerHTML; $('lTarget').value = lsGet('ltarget', 'all'); if (!$('lTarget').value) $('lTarget').value = 'all';
 $('lTarget').onchange = function () { lsSet('ltarget', this.value); renderL(); };
