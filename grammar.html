@@ -107,6 +107,33 @@
   .tools { margin-top: 14px; font-size: .8rem; color: var(--faint); display: flex; gap: 12px; flex-wrap: wrap; }
   .tools button { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; }
   .empty { color: var(--muted); text-align: center; padding: 30px 0; }
+
+  /* 上の欄（タブと出題・一覧の設定）はスクロールしても残す */
+  .top { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); padding: 8px 0 8px; margin: 12px 0 10px; }
+  .top .bar { margin: 8px 0 0; }
+  .top .seqbar { margin: 6px 0 0; }
+  [hidden] { display: none !important; }
+  .tabs { display: inline-flex; gap: 4px; background: var(--surface); border: 1px solid var(--rule); border-radius: 999px; padding: 3px; }
+  .tabs button { font: inherit; font-size: .86rem; font-weight: 600; border: 0; background: transparent; color: var(--muted); padding: 4px 14px; border-radius: 999px; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .lbar input[type=search] { font: inherit; font-size: .88rem; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); width: 9em; }
+  .tg { font: inherit; font-size: .82rem; font-weight: 600; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .tg[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .lcnt { margin-left: auto; font-size: .78rem; color: var(--faint); }
+  .lst { background: var(--surface); border: 1px solid var(--rule-soft); border-radius: 12px; padding: 2px 12px; }
+  .lg { border-top: 1px solid var(--rule); padding: 4px 0; }
+  .lg:first-child { border-top: 0; }
+  .lg.hit { outline: 2px solid var(--accent); border-radius: 6px; }
+  .lr { display: grid; grid-template-columns: 3.6em minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; padding: 5px 0; align-items: baseline; }
+  .lr + .lr { border-top: 1px dashed var(--rule-soft); }
+  .lr .no { font-size: .75rem; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lr .en { font-family: var(--font-en); font-size: 1.05rem; font-weight: 700; word-break: break-word; }
+  .lr .ja { font-weight: 700; color: var(--ok); }
+  .lr .nt { display: block; font-size: .78rem; color: var(--muted); font-weight: 400; }
+  .lr .mk { font-size: .7rem; color: var(--ng); border: 1px solid var(--ng); border-radius: 999px; padding: 0 6px; margin-left: 6px; font-family: var(--font-jp); font-weight: 400; white-space: nowrap; }
+  .hid { min-width: 6em; color: transparent; background: var(--rule-soft); border-radius: 6px; border: 0; font: inherit; font-size: .78rem; cursor: pointer; padding: 1px 10px; text-align: left; }
+  .hid::after { content: "タップで表示"; color: var(--faint); }
+  @media (max-width: 520px) { .lr { grid-template-columns: 3.2em minmax(0, 1fr); } .lr > div:last-child { grid-column: 2; } .lcnt { margin-left: 0; } }
   @media (max-width: 480px) { .phrase { font-size: 1.25rem; } .kbd { display: none; } .card { padding: 14px; } }
 </style>
 </head>
@@ -118,6 +145,12 @@
      同じ問題番号の語句はまとめて出ます。意味が2つ以上あるものは意味ごとに別の欄で出ます（どの欄にどちらを書いてもかまいません）。「← 前の問題」で戻れます。間違えたものほどよく出ます。<a href="grammar-answers.html">答えの一覧</a>・<a href="prep.html">前置詞ドリル</a>・<a href="quiz.html">Unknown 英作文ドリル</a></p>
 </header>
 
+<div class="top" id="top">
+<nav class="tabs" aria-label="画面">
+  <button type="button" id="tabQ" aria-pressed="true">問題</button>
+  <button type="button" id="tabL" aria-pressed="false">一覧（問題と答え）</button>
+</nav>
+<div id="ctlQ">
 <div class="bar">
   <span class="rng">No.<input id="rFrom" type="number" min="1" max="1049" inputmode="numeric" aria-label="範囲のはじめ">〜<input id="rTo" type="number" min="1" max="1049" inputmode="numeric" aria-label="範囲のおわり"><button type="button" id="rAll">全部</button></span>
   <label class="sel"><span>順番</span><select id="order" aria-label="順番">
@@ -136,6 +169,26 @@
   </select></label>
 </div>
 <div class="seqbar" id="seqbar" hidden>次は <b id="seqNext"></b>　<label>No.<input id="seqJump" type="number" min="1" max="1049" inputmode="numeric"></label><button type="button" id="seqGo">から始める</button><button type="button" id="seqTop">範囲のはじめに戻る</button></div>
+</div>
+<div id="ctlL" hidden>
+  <div class="bar lbar">
+    <span class="rng">No.<input id="lFrom" type="number" min="1" max="1049" value="1" inputmode="numeric" aria-label="一覧の範囲のはじめ">〜<input id="lTo" type="number" min="1" max="1049" value="1049" inputmode="numeric" aria-label="一覧の範囲のおわり"><button type="button" id="lAll">全部</button></span>
+    <input type="search" id="lFind" placeholder="英語で探す" aria-label="英語の語句で探す">
+    <input type="search" id="lJump" placeholder="番号へ移動" inputmode="numeric" aria-label="番号へ移動" style="width:7em">
+  </div>
+  <div class="bar lbar">
+    <button type="button" class="tg" id="lShow" aria-pressed="false">答えを表示</button>
+    <span class="lcnt" id="lCnt"></span>
+  </div>
+</div>
+</div>
+
+<div id="viewL" hidden>
+<p class="note">答えは最初は隠してあります。隠れている所をタップするとその語句だけ、上の「答えを表示」で全部が出ます。例文つきの一覧は<a href="grammar-answers.html">こちら</a>。</p>
+<div class="lst" id="lList"></div>
+</div>
+
+<div id="viewQ">
 <p class="status" id="status"></p>
 <p class="help" id="help" hidden></p>
 <div class="score" id="score"></div>
@@ -156,6 +209,7 @@
   <button id="btnImport">記録を読み込む</button>
   <button id="btnReset">記録を消す</button>
   <input type="file" id="importFile" accept=".json,application/json" hidden>
+</div>
 </div>
 </div>
 
@@ -547,7 +601,71 @@ $('importFile').onchange = function () {
   rd.readAsText(f);
 };
 $('btnReset').onclick = function () { if (!confirm('この端末の解答記録をすべて消します。よろしいですか？')) return; ST = {}; save(); recent = []; lsSet('recent', []); sess = { n: 0, o: 0, x: 0 }; HIST = []; hpos = -1; lsSet('hist', []); renderLists(); fresh(false); };
+/* ============ 一覧タブ（問題と答え・例文なし） ============ */
+/* 問題番号ごとにまとめ、意味ごとに分けた同じ語句（sib）は1行に戻す */
+var LG = [];
+(function () {
+  var by = {};
+  ITEMS.forEach(function (it) {
+    var g = by[it.no]; if (!g) { g = by[it.no] = { no: it.no, rows: [] }; LG.push(g); }
+    var same = it.sib && g.rows.filter(function (r) { return r.en === it.en && r.sib; })[0];
+    if (same) { same.items.push(it); return; }
+    g.rows.push({ en: it.en, rel: it.rel, sib: !!it.sib, items: [it] });
+  });
+  LG.sort(function (a, b) { return a.no - b.no; });
+})();
+/* 答えはページを開くたびに隠した状態から（設定は保存しない） */
+var LOPEN = {};
+function lAll() { return $('lShow').getAttribute('aria-pressed') === 'true'; }
+function lRow(g, r, i, first) {
+  var k = g.no + ':' + i, open = lAll() || LOPEN[k];
+  var ng = 0, weak = false; r.items.forEach(function (it) { var s = stat(it.key); ng += s.ng; if (isWeak(s)) weak = true; });
+  var notes = []; r.items.forEach(function (it) { if (it.note && notes.indexOf(it.note) < 0) notes.push(it.note); });
+  return '<div class="lr"><span class="no">' + (first ? 'No.' + pad4(g.no) : '') + '</span>' +
+    '<div class="en">' + (r.rel ? '<span class="rel">' + esc(r.rel) + '</span>' : '') + esc(r.en) + (weak ? '<span class="mk">苦手</span>' : ng ? '<span class="mk">×' + ng + '</span>' : '') + '</div>' +
+    '<div>' + (open ? '<span class="ja">' + esc(r.items.map(function (it) { return it.ja; }).join('／')) + '</span>' + (notes.length ? '<span class="nt">※ ' + esc(notes.join('／')) + '</span>' : '')
+      : '<button type="button" class="hid" data-k="' + k + '" aria-label="答えを表示">答え</button>') + '</div></div>';
+}
+function lGroup(g) { return '<div class="lg" id="lg' + g.no + '">' + g.rows.map(function (r, i) { return lRow(g, r, i, i === 0); }).join('') + '</div>'; }
+function renderL() {
+  var a = clampNo($('lFrom').value, 1), b = clampNo($('lTo').value, 1049), lo = Math.min(a, b), hi = Math.max(a, b), q = $('lFind').value.trim().toLowerCase();
+  var gs = LG.filter(function (g) { return g.no >= lo && g.no <= hi && (!q || g.rows.some(function (r) { return r.en.toLowerCase().indexOf(q) >= 0; })); });
+  var n = 0; gs.forEach(function (g) { n += g.rows.length; });
+  $('lList').innerHTML = gs.length ? gs.map(lGroup).join('') : '<div class="empty">該当するものがありません</div>';
+  $('lCnt').textContent = '問題 ' + gs.length + ' 問・語句 ' + n + ' 件';
+}
+$('lList').addEventListener('click', function (e) {
+  var b = e.target.closest('.hid'); if (!b) return; var k = b.getAttribute('data-k'); LOPEN[k] = true;
+  var no = +k.split(':')[0], el = $('lg' + no); if (el) el.outerHTML = lGroup(LG.filter(function (g) { return g.no === no; })[0]);
+});
+$('lShow').onclick = function () { var on = !lAll(); this.setAttribute('aria-pressed', on); this.textContent = on ? '答えを隠す' : '答えを表示'; if (!on) LOPEN = {}; renderL(); };
+$('lFrom').onchange = $('lTo').onchange = renderL; $('lFind').oninput = renderL;
+$('lAll').onclick = function () { $('lFrom').value = 1; $('lTo').value = 1049; $('lFind').value = ''; renderL(); };
+function lJump() {
+  [].forEach.call(document.querySelectorAll('.lg.hit'), function (e) { e.classList.remove('hit'); });
+  var v = parseInt($('lJump').value, 10); if (!v) return;
+  var g = LG.filter(function (x) { return x.no >= v; })[0]; if (!g) return;
+  if (!$('lg' + g.no)) { $('lFrom').value = 1; $('lTo').value = 1049; $('lFind').value = ''; renderL(); }
+  var el = $('lg' + g.no); el.classList.add('hit');
+  window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - $('top').offsetHeight - 8);
+}
+$('lJump').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); lJump(); } };
+$('lJump').onchange = lJump;
+
+/* ============ タブ ============ */
+
+function showTab(t) {
+  $('tabQ').setAttribute('aria-pressed', t === 'Q'); $('tabL').setAttribute('aria-pressed', t === 'L');
+  $('ctlQ').hidden = $('viewQ').hidden = t !== 'Q'; $('ctlL').hidden = $('viewL').hidden = t !== 'L';
+  lsSet('tab', t);
+  if (t === 'L') { renderL(); }
+  window.scrollTo(0, 0);
+}
+$('tabQ').onclick = function () { showTab('Q'); };
+$('tabL').onclick = function () { showTab('L'); };
+
 renderLists(); next();
+if (lsGet('tab', 'Q') === 'L') showTab('L');
 </script>
 </body>
 </html>
