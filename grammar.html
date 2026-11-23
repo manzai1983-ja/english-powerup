@@ -66,6 +66,10 @@
   .rel { font-size: .85rem; color: var(--muted); font-family: var(--font-jp); font-weight: 400; margin-right: 6px; }
   .ex { font-family: var(--font-en); font-size: 1.05rem; line-height: 1.85; background: var(--paper); border-radius: 10px; padding: 8px 12px; margin: 6px 0 10px; }
   .ex mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .tapread .tw { cursor: pointer; border-radius: 3px; }
+  .tapread .tw:hover { background: var(--accent-tint); }
+  .tw.from { background: var(--accent); color: var(--on-accent); }
+  .ex-src .hint { color: var(--faint); }
   .ex .ans { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
   .ex-src { font-size: .72rem; color: var(--faint); font-family: var(--font-jp); display: flex; gap: 8px; align-items: center; }
   .ex-src button { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; }
@@ -284,6 +288,31 @@ function speechFix(t) {
 }
 
 /* ============ 読み上げ・音声入力 ============ */
+/* 文の途中から読む：文の中の単語をタップすると、その単語から文の最後まで読み上げる（共通部品） */
+function tapRead(el, sayFn) {
+  if (!el || el.getAttribute('data-tr')) return; el.setAttribute('data-tr', '1');
+  var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false), nodes = [], n;
+  while ((n = tw.nextNode())) { if (!(n.parentNode.closest && n.parentNode.closest('button'))) nodes.push(n); }
+  nodes.forEach(function (t) {
+    var parts = t.nodeValue.split(/(\s+)/), f = document.createDocumentFragment();
+    parts.forEach(function (p) {
+      if (!p) return;
+      if (/^\s+$/.test(p) || !/[A-Za-z0-9]/.test(p)) { f.appendChild(document.createTextNode(p)); return; }
+      var s = document.createElement('span'); s.className = 'tw'; s.textContent = p; f.appendChild(s);
+    });
+    t.parentNode.replaceChild(f, t);
+  });
+  el.classList.add('tapread');
+  el.title = '単語をタップすると、そこから読み上げます';
+  el.addEventListener('click', function (e) {
+    var w = e.target.closest && e.target.closest('.tw'); if (!w || !el.contains(w)) return;
+    var r = document.createRange(); r.setStartBefore(w); r.setEnd(el, el.childNodes.length);
+    var text = r.toString().replace(/\s+/g, ' ').trim(); if (!text) return;
+    [].forEach.call(document.querySelectorAll('.tw.from'), function (x) { x.classList.remove('from'); });
+    w.classList.add('from'); setTimeout(function () { w.classList.remove('from'); }, 1500);
+    sayFn(text, w);
+  });
+}
 function speak(text) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
@@ -462,7 +491,7 @@ function render(e) {
   var h = '<div class="card">';
   if (past || e.res) h += '<div class="grouphd">' + (past ? '前に出した問題です（' + (HIST.length - 1 - hpos) + ' つ前）。' : '') + (e.res ? '答え合わせ済み' : '') + '</div>';
   if (cur.length > 1) h += '<div class="grouphd">No.' + pad4(no) + ' の語句 ' + cur.length + ' つをまとめて出しています。</div>';
-  h += '<div class="ex-src">問題集 No.' + pad4(no) + ' の例文 <button type="button" id="say">▶ 読み上げ</button></div>';
+  h += '<div class="ex-src">問題集 No.' + pad4(no) + ' の例文 <button type="button" id="say">▶ 読み上げ</button> <span class="hint">（単語をタップするとそこから読みます）</span></div>';
   h += '<div class="ex" id="exbox">' + markEx(ex, cur.map(function (it) { return it.en; }).join(' ')) + '</div>';
   h += '<div class="exja" id="exja" hidden><b>訳</b>' + esc(DATA.knockJa[no] || '（訳がありません）') + '</div>';
   cur.forEach(function (it, i) {
@@ -480,6 +509,7 @@ function render(e) {
   h += '<div class="acts" id="nacts" hidden>' + bk.replace('btnBack1', 'btnBack2') + '<button class="primary" id="btnNext">' + (past ? '次へ →' : '次の問題') + '</button></div></div>';
   st.innerHTML = h;
   $('say').onclick = function () { speak(plainEx(ex)); };
+  tapRead($('exbox'), function (t) { speak(t); });
   cur.forEach(function (it, i) {
     var inp = $('ans' + i);
     if (!e.res && e.users) inp.value = e.users[i] || '';

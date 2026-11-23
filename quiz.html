@@ -101,6 +101,9 @@
   .note { font-size: .85rem; color: var(--muted); margin-top: 4px; }
   .ex { font-family: var(--font-en); font-size: 1.1rem; line-height: 1.9; background: var(--paper); border-radius: 10px; padding: 8px 12px; }
   .ex mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .tapread .tw { cursor: pointer; border-radius: 3px; }
+  .tapread .tw:hover { background: var(--accent-tint); }
+  .tw.from { background: var(--accent); color: var(--on-accent); }
   .ex-src { font-size: .75rem; color: var(--faint); }
   .exja { font-size: .88rem; color: var(--muted, var(--faint)); margin: 4px 0 2px; }
   .noex { color: var(--faint); font-size: .85rem; }
@@ -245,6 +248,32 @@ function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').
 function lsGet(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function note(html) { $('help').innerHTML = html; $('help').hidden = false; }
+
+/* 文の途中から読む：文の中の単語をタップすると、その単語から文の最後まで読み上げる（共通部品） */
+function tapRead(el, sayFn) {
+  if (!el || el.getAttribute('data-tr')) return; el.setAttribute('data-tr', '1');
+  var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false), nodes = [], n;
+  while ((n = tw.nextNode())) { if (!(n.parentNode.closest && n.parentNode.closest('button'))) nodes.push(n); }
+  nodes.forEach(function (t) {
+    var parts = t.nodeValue.split(/(\s+)/), f = document.createDocumentFragment();
+    parts.forEach(function (p) {
+      if (!p) return;
+      if (/^\s+$/.test(p) || !/[A-Za-z0-9]/.test(p)) { f.appendChild(document.createTextNode(p)); return; }
+      var s = document.createElement('span'); s.className = 'tw'; s.textContent = p; f.appendChild(s);
+    });
+    t.parentNode.replaceChild(f, t);
+  });
+  el.classList.add('tapread');
+  el.title = '単語をタップすると、そこから読み上げます';
+  el.addEventListener('click', function (e) {
+    var w = e.target.closest && e.target.closest('.tw'); if (!w || !el.contains(w)) return;
+    var r = document.createRange(); r.setStartBefore(w); r.setEnd(el, el.childNodes.length);
+    var text = r.toString().replace(/\s+/g, ' ').trim(); if (!text) return;
+    [].forEach.call(document.querySelectorAll('.tw.from'), function (x) { x.classList.remove('from'); });
+    w.classList.add('from'); setTimeout(function () { w.classList.remove('from'); }, 1500);
+    sayFn(text, w);
+  });
+}
 
 /* ============ 読み上げ ============ */
 var TTS = (function () {
@@ -825,6 +854,7 @@ function checkOne(it, i, user, items) {
       '<div class="ex">' + (it.exSrc === 'self' ? esc(it.ex) : markExample(it.ex, it.word)) + '</div>' +
       (exJa(it) ? '<div class="exja">' + esc(exJa(it)) + '</div>' : '') +
       '<div class="acts"><button class="pill" id="sayEx' + i + '">' + ICON.play + '例文を聞く</button><button class="pill" id="repeat' + i + '">' + ICON.mic + '例文を言ってみる</button></div>' +
+      '<div class="note">例文の単語をタップすると、そこから読み上げます。</div>' +
       '<div class="note" id="repRes' + i + '"></div>'
     : '';
   var s = stat(it.key);
@@ -848,6 +878,7 @@ function checkOne(it, i, user, items) {
   if ($('mastBack' + i)) $('mastBack' + i).onclick = function () { setBack(it.key); $('mastNote' + i).textContent = 'この問題はこれからも出題します。'; };
   $('sayAns' + i).onclick = function () { TTS.say(it.cz ? it.cz.answer : expandAlt(phrase)[0].replace(/[～〜~]/g, ''), this); };
   if ($('sayEx' + i)) $('sayEx' + i).onclick = function () { TTS.say(it.ex, this); };
+  var exEl = $('res' + i).querySelector('.ex'); if (exEl) tapRead(exEl, function (t) { TTS.say(t, $('sayEx' + i)); });
   if ($('repeat' + i)) $('repeat' + i).onclick = function () {
     var box = { value: '' }, btn = this;
     startRecog({ set value(v) { box.value = v; $('repRes' + i).textContent = '聞き取り: ' + v; }, get value() { return box.value; } }, btn, function () {
