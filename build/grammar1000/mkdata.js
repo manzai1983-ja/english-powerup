@@ -160,6 +160,7 @@ const kj={};Object.keys(kn).forEach(n=>{if(jaAll[n])kj[n]=jaAll[n];else console.
 fs.writeFileSync('gdata.json',JSON.stringify({items:out.map(i=>{const k=i.no+'|'+i.en+'|'+i.ja;return [i.no,i.en,i.ja,i.note,i.rel,(i.k0&&i.k0!==k)?i.k0:'',i.sib||''];}),knock:kn,knockJa:kj}));
 const src=fs.readFileSync('grammar.src.html','utf8');if(src.indexOf('/*DATA*/null')<0)throw new Error('no DATA slot');
 fs.writeFileSync('../../grammar.html',src.replace('/*DATA*/null',()=>fs.readFileSync('gdata.json','utf8')));console.log('wrote grammar.html');
+if(fs.existsSync('answers.src.html')){fs.writeFileSync('../../grammar-answers.html',fs.readFileSync('answers.src.html','utf8').replace('/*DATA*/null',()=>fs.readFileSync('gdata.json','utf8')));console.log('wrote grammar-answers.html');}
 console.log('bytes',fs.statSync('gdata.json').size);
 // ---- 前置詞ドリル（prep.html）：前置詞の入った語句（2語以上）を、前置詞だけ空欄にして出す ----
 const PREPS=new Set('about above across after against along among around at before behind below beneath beside besides between beyond by despite down during except for from in inside into like near of off on onto opposite out outside over since through throughout to toward towards under underneath until up upon with within without'.split(' '));

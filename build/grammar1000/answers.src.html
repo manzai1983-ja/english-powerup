@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文法1000本ノック 意味ドリル — 答えの一覧</title>
+<meta name="description" content="文法1000本ノック 意味ドリルの全問（英語の語句・問題集の例文）と答え（日本語の意味・例文の訳）の一覧。答えは最初は隠してあり、1問ずつ、またはまとめて表示できる。">
+<style>
+  :root {
+    --paper: #F2F1EE; --surface: #FFFFFF; --ink: #1B1D22; --muted: #5F6570; --faint: #8D939D;
+    --accent: #2E4B7A; --accent-tint: #E4EAF3; --rule: #D9D8D4; --rule-soft: #E7E6E3;
+    --ok: #1F6B4E; --ok-tint: #E1EFE8; --hl: #FFE9A8; --on-accent: #FFFFFF;
+    --font-en: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
+    --font-jp: "Hiragino Kaku Gothic ProN", "Yu Gothic", YuGothic, Meiryo, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #12141A; --surface: #1A1D25; --ink: #E8EAEE; --muted: #A0A6B0; --faint: #79808B;
+      --accent: #7FA6DC; --accent-tint: #1D2941; --rule: #2C313B; --rule-soft: #232830;
+      --ok: #63C79A; --ok-tint: #16311F; --hl: #5A4A17; --on-accent: #12141A;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 150px; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-jp); line-height: 1.6; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 80px; }
+  header h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); font-size: .88rem; }
+  header a { color: var(--accent); }
+
+  /* 絞り込み欄：スクロールしても上に残す */
+  .ctl { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); padding: 10px 0 8px; margin: 12px 0 8px; display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .86rem; color: var(--muted); }
+  .row input[type=number], .row input[type=search] { font: inherit; font-size: .9rem; padding: 5px 7px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); }
+  .row input[type=number] { width: 5.2em; font-variant-numeric: tabular-nums; }
+  .row input[type=search] { width: 9em; }
+  .row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .row button, .show { font: inherit; font-size: .8rem; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .tg { font-weight: 600; }
+  .tg[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .cnt { margin-left: auto; font-size: .78rem; color: var(--faint); }
+
+  .grp { background: var(--surface); border: 1px solid var(--rule-soft); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .grp.hit { outline: 2px solid var(--accent); }
+  .ghd { display: flex; gap: 8px; align-items: center; }
+  .qn { background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 0 9px; font-weight: 700; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .ghd .show { margin-left: auto; }
+  .ex { font-family: var(--font-en); font-size: 1rem; line-height: 1.8; background: var(--paper); border-radius: 8px; padding: 6px 10px; margin: 8px 0; }
+  .ex mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .ex .ans { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .exja { font-size: .88rem; color: var(--muted); border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; margin: 0 0 8px; }
+  .it { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 14px; padding: 7px 0; border-top: 1px dashed var(--rule); align-items: baseline; }
+  .en { font-family: var(--font-en); font-size: 1.12rem; font-weight: 700; word-break: break-word; }
+  .rel { font-family: var(--font-jp); font-size: .8rem; color: var(--muted); font-weight: 400; margin-right: 5px; }
+  .ja { font-weight: 700; color: var(--ok); }
+  .hid { display: inline-block; min-width: 6em; color: transparent; background: var(--rule-soft); border-radius: 6px; border: 0; font: inherit; font-size: .78rem; cursor: pointer; padding: 1px 10px; }
+  .hid::after { content: "タップで表示"; color: var(--faint); }
+  .nt { grid-column: 1 / -1; font-size: .8rem; color: var(--muted); }
+  @media (max-width: 520px) { .it { grid-template-columns: 1fr; } .cnt { margin-left: 0; } }
+  .empty { color: var(--muted); text-align: center; padding: 30px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>答えの一覧（意味ドリル）</h1>
+  <p><a href="grammar.html">意味ドリル</a>で出る語句と問題集の例文を、問題番号の順にすべて載せています。<b>答え（日本語の意味・例文の訳）は最初は隠してあります。</b>
+     隠れている所をタップするとその語句だけ、問題番号の横の「答えを見る」でその番号の分が開きます。上の「答えを表示」でまとめて切り替えられます。</p>
+</header>
+
+<div class="ctl">
+  <div class="row">
+    <span>No.<input id="from" type="number" min="1" max="1049" value="1" inputmode="numeric" aria-label="範囲のはじめ">〜<input id="to" type="number" min="1" max="1049" value="1049" inputmode="numeric" aria-label="範囲のおわり"></span>
+    <button type="button" id="all">全部</button>
+    <input type="search" id="find" placeholder="英語で探す" aria-label="英語の語句で探す">
+    <input type="search" id="jump" placeholder="番号へ移動" inputmode="numeric" aria-label="番号へ移動" style="width:7em">
+  </div>
+  <div class="row">
+    <button type="button" class="tg" id="showAns" aria-pressed="false">答えを表示</button>
+    <label><input type="checkbox" id="showJa"> 例文の訳も表示</label>
+    <span class="cnt" id="cnt"></span>
+  </div>
+</div>
+
+<div id="list"></div>
+</div>
+
+<script>
+/* items: [問題番号, 英語, 日本語の意味, 補足(※), 関係(≒/=/←→), 旧キー, 意味の分割 "1/2"]、knock: 問題番号 → 問題文（[ ] が正解の選択肢） */
+var DATA = /*DATA*/null;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function pad4(n) { return ('000' + n).slice(-4); }
+
+/* ---- データ：問題番号ごとにまとめ、意味が分かれている同じ語句は1行に戻す ---- */
+var GROUPS = [], BYNO = {};
+DATA.items.forEach(function (r) {
+  if (!r[2]) return;
+  var g = BYNO[r[0]];
+  if (!g) { g = BYNO[r[0]] = { no: r[0], ex: DATA.knock[r[0]] || '', ja: DATA.knockJa[r[0]] || '', items: [] }; GROUPS.push(g); }
+  var same = r[6] && g.items.filter(function (x) { return x.en === r[1] && x.sib; })[0];
+  if (same) { same.ja.push(r[2]); if (r[3] && same.note.indexOf(r[3]) < 0) same.note.push(r[3]); return; }
+  g.items.push({ en: r[1], ja: [r[2]], note: r[3] ? [r[3]] : [], rel: r[4], sib: !!r[6] });
+});
+GROUPS.sort(function (a, b) { return a.no - b.no; });
+
+/* ---- 例文の印（意味ドリルと同じやり方） ---- */
+var PH = /^(a|b|c|s|v|x|o|sv|v-ing|～|〜|~|…|oneself|one's)$/i;
+function enToks(en) {
+  return en.replace(/<[^>]*>/g, ' ').replace(/\[[^\]]*\]/g, function (m) { return ' ' + m.slice(1, -1).replace(/\//g, ' ') + ' '; })
+    .replace(/\([^)]*\)/g, ' ').toLowerCase().split(/[\s\/,]+/).filter(function (t) { return t && !PH.test(t) && /[a-z]/.test(t); })
+    .map(function (t) { return t.replace(/[^a-z'-]/g, ''); }).filter(Boolean);
+}
+function stem(w) { w = w.toLowerCase().replace(/[^a-z]/g, ''); return w.length > 5 ? w.slice(0, w.length - 2) : w.length > 3 ? w.slice(0, 4) : w; }
+function markEx(ex, en) {
+  var keys = enToks(en), big = keys.filter(function (k) { return k.length >= 4; }).map(stem), small = keys.filter(function (k) { return k.length < 4; });
+  var parts = ex.split(/(\[[^\]]*\]|\s+)/).filter(function (p) { return p !== ''; });
+  var hit = parts.map(function (p) {
+    if (/^\s+$/.test(p)) return false;
+    var w = p.replace(/^\[|\]$/g, '').toLowerCase().replace(/[^a-z' -]/g, '');
+    return w.split(/\s+/).some(function (x) { return x && big.some(function (s) { return x.indexOf(s) === 0; }); });
+  });
+  parts.forEach(function (p, i) {
+    if (hit[i] || /^\s+$/.test(p)) return;
+    var w = p.replace(/^\[|\]$/g, '').toLowerCase().replace(/[^a-z']/g, '');
+    if (!w || small.indexOf(w) < 0) return;
+    for (var d = 1; d <= 6; d++) { if ((hit[i - d] === true) || (hit[i + d] === true)) { hit[i] = 'near'; return; } }
+  });
+  if (!big.length && small.length) parts.forEach(function (p, i) { var w = p.toLowerCase().replace(/[^a-z']/g, ''); if (w && small.indexOf(w) >= 0) hit[i] = true; });
+  return parts.map(function (p, i) {
+    var isAns = /^\[.*\]$/.test(p), t = esc(isAns ? p.slice(1, -1) : p);
+    if (isAns) t = '<span class="ans">' + t + '</span>';
+    return hit[i] ? '<mark>' + t + '</mark>' : t;
+  }).join('');
+}
+
+/* ---- 表示 ---- */
+/* 答えは開くたびに隠した状態から始める（設定は保存しない） */
+var OPENG = {}, OPENI = {};
+function allOn() { return $('showAns').getAttribute('aria-pressed') === 'true'; }
+function grpHTML(g) {
+  var gOpen = allOn() || OPENG[g.no];
+  var h = '<section class="grp" id="g' + g.no + '"><div class="ghd"><span class="qn">No.' + pad4(g.no) + '</span>' +
+    (allOn() ? '' : '<button type="button" class="show" data-g="' + g.no + '">' + (OPENG[g.no] ? '隠す' : '答えを見る') + '</button>') + '</div>';
+  if (g.ex) h += '<div class="ex">' + markEx(g.ex, g.items.map(function (x) { return x.en; }).join(' / ')) + '</div>';
+  if (g.ja && $('showJa').checked && gOpen) h += '<div class="exja">' + esc(g.ja) + '</div>';
+  g.items.forEach(function (it, i) {
+    var k = g.no + ':' + i, open = gOpen || OPENI[k];
+    h += '<div class="it"><div class="en">' + (it.rel ? '<span class="rel">' + esc(it.rel) + '</span>' : '') + esc(it.en) + '</div>' +
+      '<div>' + (open ? '<span class="ja">' + esc(it.ja.join('／')) + '</span>' : '<button type="button" class="hid" data-i="' + k + '" aria-label="答えを表示">答え</button>') + '</div>' +
+      (open && it.note.length ? '<div class="nt">※ ' + esc(it.note.join('／')) + '</div>' : '') + '</div>';
+  });
+  return h + '</section>';
+}
+function shown() {
+  var a = +$('from').value || 1, b = +$('to').value || 1049, lo = Math.min(a, b), hi = Math.max(a, b);
+  var q = $('find').value.trim().toLowerCase();
+  return GROUPS.filter(function (g) {
+    if (g.no < lo || g.no > hi) return false;
+    return !q || g.items.some(function (it) { return it.en.toLowerCase().indexOf(q) >= 0; });
+  });
+}
+function render() {
+  var gs = shown(), n = 0; gs.forEach(function (g) { n += g.items.length; });
+  $('list').innerHTML = gs.length ? gs.map(grpHTML).join('') : '<div class="empty">該当するものがありません</div>';
+  $('cnt').textContent = '問題 ' + gs.length + ' 問・語句 ' + n + ' 件';
+}
+function redraw(no) { var el = $('g' + no); if (el) el.outerHTML = grpHTML(BYNO[no]); }
+
+$('list').addEventListener('click', function (e) {
+  var b = e.target.closest('.show, .hid'); if (!b) return;
+  if (b.dataset.g) { var no = +b.dataset.g; OPENG[no] = !OPENG[no]; if (!OPENG[no]) Object.keys(OPENI).forEach(function (k) { if (k.split(':')[0] == no) delete OPENI[k]; }); redraw(no); }
+  else { var k = b.dataset.i; OPENI[k] = true; redraw(+k.split(':')[0]); }
+});
+$('showAns').onclick = function () {
+  var on = !allOn(); this.setAttribute('aria-pressed', on); this.textContent = on ? '答えを隠す' : '答えを表示';
+  if (!on) { OPENG = {}; OPENI = {}; }
+  render();
+};
+$('showJa').onchange = render;
+$('from').onchange = $('to').onchange = render;
+$('find').oninput = render;
+$('all').onclick = function () { $('from').value = 1; $('to').value = 1049; $('find').value = ''; render(); };
+function jump() {
+  document.querySelectorAll('.grp.hit').forEach(function (e) { e.classList.remove('hit'); });
+  var v = parseInt($('jump').value, 10); if (!v) return;
+  var g = GROUPS.filter(function (x) { return x.no >= v; })[0]; if (!g) return;
+  if (!$('g' + g.no)) { $('from').value = 1; $('to').value = 1049; $('find').value = ''; render(); }
+  var el = $('g' + g.no); el.classList.add('hit'); el.scrollIntoView({ block: 'start' });
+}
+$('jump').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); jump(); } };
+$('jump').onchange = jump;
+/* 見出しの固定欄の高さに合わせて、番号へ移動したときの止まる位置を決める */
+function pad() { document.documentElement.style.scrollPaddingTop = ($('jump').closest('.ctl').offsetHeight + 8) + 'px'; }
+window.addEventListener('resize', pad);
+render(); pad();
+</script>
+</body>
+</html>
