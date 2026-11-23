@@ -173,6 +173,7 @@
 <div id="ctlL" hidden>
   <div class="bar lbar">
     <span class="rng">No.<input id="lFrom" type="number" min="1" max="1049" value="1" inputmode="numeric" aria-label="一覧の範囲のはじめ">〜<input id="lTo" type="number" min="1" max="1049" value="1049" inputmode="numeric" aria-label="一覧の範囲のおわり"><button type="button" id="lAll">全部</button></span>
+    <label class="sel"><span>対象</span><select id="lTarget" aria-label="一覧の対象（正解・不正解）"></select></label>
     <input type="search" id="lFind" placeholder="英語で探す" aria-label="英語の語句で探す">
     <input type="search" id="lJump" placeholder="番号へ移動" inputmode="numeric" aria-label="番号へ移動" style="width:7em">
   </div>
@@ -382,18 +383,19 @@ function setRange() {
 }
 function inRange(it) { return it.no >= RNG[0] && it.no <= RNG[1]; }
 var seqNo = lsGet('seqNo', 0);
+/* 対象（正解・不正解）での絞り込み：出題タブと一覧タブで共通 */
+function okTarget(it, tg) {
+  var s = stat(it.key);
+  if (tg === 'all') return true;
+  if (tg === 'mastered') return isMastered(s);
+  if (tg === 'new') return s.n === 0;
+  if (tg === 'wrong') return s.ng + s.near > 0;
+  if (tg === 'onlyweak') return isWeak(s);
+  return !isMastered(s);
+}
 function pool() {
   var tg = $('target').value;
-  return ITEMS.filter(function (it) {
-    if (!inRange(it)) return false;
-    var s = stat(it.key);
-    if (tg === 'all') return true;
-    if (tg === 'mastered') return isMastered(s);
-    if (tg === 'new') return s.n === 0;
-    if (tg === 'wrong') return s.ng + s.near > 0;
-    if (tg === 'onlyweak') return isWeak(s);
-    return !isMastered(s);
-  });
+  return ITEMS.filter(function (it) { return inRange(it) && okTarget(it, tg); });
 }
 function weight(it) {
   var s = stat(it.key), od = $('order').value;
@@ -626,11 +628,12 @@ function lRow(g, r, i, first) {
     '<div>' + (open ? '<span class="ja">' + esc(r.items.map(function (it) { return it.ja; }).join('／')) + '</span>' + (notes.length ? '<span class="nt">※ ' + esc(notes.join('／')) + '</span>' : '')
       : '<button type="button" class="hid" data-k="' + k + '" aria-label="答えを表示">答え</button>') + '</div></div>';
 }
-function lGroup(g) { return '<div class="lg" id="lg' + g.no + '">' + g.rows.map(function (r, i) { return lRow(g, r, i, i === 0); }).join('') + '</div>'; }
+function lRowOk(r) { var tg = $('lTarget').value; return r.items.some(function (it) { return okTarget(it, tg); }); }
+function lGroup(g) { var f = 0; return '<div class="lg" id="lg' + g.no + '">' + g.rows.map(function (r, i) { if (!lRowOk(r)) return ''; return lRow(g, r, i, !f++); }).join('') + '</div>'; }
 function renderL() {
   var a = clampNo($('lFrom').value, 1), b = clampNo($('lTo').value, 1049), lo = Math.min(a, b), hi = Math.max(a, b), q = $('lFind').value.trim().toLowerCase();
-  var gs = LG.filter(function (g) { return g.no >= lo && g.no <= hi && (!q || g.rows.some(function (r) { return r.en.toLowerCase().indexOf(q) >= 0; })); });
-  var n = 0; gs.forEach(function (g) { n += g.rows.length; });
+  var gs = LG.filter(function (g) { return g.no >= lo && g.no <= hi && g.rows.some(function (r) { return lRowOk(r) && (!q || r.en.toLowerCase().indexOf(q) >= 0); }); });
+  var n = 0; gs.forEach(function (g) { n += g.rows.filter(lRowOk).length; });
   $('lList').innerHTML = gs.length ? gs.map(lGroup).join('') : '<div class="empty">該当するものがありません</div>';
   $('lCnt').textContent = '問題 ' + gs.length + ' 問・語句 ' + n + ' 件';
 }
@@ -639,12 +642,16 @@ $('lList').addEventListener('click', function (e) {
   var no = +k.split(':')[0], el = $('lg' + no); if (el) el.outerHTML = lGroup(LG.filter(function (g) { return g.no === no; })[0]);
 });
 $('lShow').onclick = function () { var on = !lAll(); this.setAttribute('aria-pressed', on); this.textContent = on ? '答えを隠す' : '答えを表示'; if (!on) LOPEN = {}; renderL(); };
+/* 一覧の対象は出題タブと同じ選択肢（既定は「すべて」） */
+$('lTarget').innerHTML = $('target').innerHTML; $('lTarget').value = lsGet('ltarget', 'all'); if (!$('lTarget').value) $('lTarget').value = 'all';
+$('lTarget').onchange = function () { lsSet('ltarget', this.value); renderL(); };
 $('lFrom').onchange = $('lTo').onchange = renderL; $('lFind').oninput = renderL;
 $('lAll').onclick = function () { $('lFrom').value = 1; $('lTo').value = 1049; $('lFind').value = ''; renderL(); };
 function lJump() {
   [].forEach.call(document.querySelectorAll('.lg.hit'), function (e) { e.classList.remove('hit'); });
   var v = parseInt($('lJump').value, 10); if (!v) return;
-  var g = LG.filter(function (x) { return x.no >= v; })[0]; if (!g) return;
+  var g = LG.filter(function (x) { return x.no >= v && x.rows.some(lRowOk); })[0];
+  if (!g) { $('lCnt').textContent = 'No.' + v + ' 以降に今の「対象」に当てはまるものはありません'; return; }
   if (!$('lg' + g.no)) { $('lFrom').value = 1; $('lTo').value = 1049; $('lFind').value = ''; renderL(); }
   var el = $('lg' + g.no); el.classList.add('hit');
   window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - $('top').offsetHeight - 8);
