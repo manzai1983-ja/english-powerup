@@ -188,6 +188,7 @@ setEn(454,'affix to a box','affix A to B','AをBに貼り付ける');
 setEn(463,'ever since','ever since the day S V','SがVして以来ずっと');
 setJa(464,'more','追加のもの');
 fix(472,'exemplify',it=>{it.ja='例証する、体現する';it.k0='';});  // 例証する は同じキーで引き継ぎ、体現する は新規
+setJa(477,'research','研究');
 out.forEach(i=>{i.note=i.note.replace(/不加算/g,'不可算').replace(/加算/g,'可算');});   // 加算→可算 の誤字
 // 2つ以上の意味は別の問題に分ける（括弧の中の「、」では切らない）
 function splitJa(ja){const ps=[];let d=0,b='';for(const c of ja){if('（(<＜['.includes(c))d++;if('）)>＞]'.includes(c))d--;if(d===0&&(c==='、'||c==='，')){ps.push(b);b='';}else b+=c;}ps.push(b);return ps.map(s=>s.trim()).filter(Boolean);}
