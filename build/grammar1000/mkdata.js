@@ -182,6 +182,7 @@ add(484,'Compared with A, <比較級>','Aに比べてより<比較級>だ');
 setEn(422,'take on X','take on A');
 add(428,'retailer','店舗');
 add(444,'A was expected','Aが予想される');
+setEn(519,'than anticipated','Far more A than anticipated','予想をはるかに超える数のA');
 setEn(454,'affix to a box','affix A to B','AをBに貼り付ける');
 out.forEach(i=>{i.note=i.note.replace(/不加算/g,'不可算').replace(/加算/g,'可算');});   // 加算→可算 の誤字
 // 2つ以上の意味は別の問題に分ける（括弧の中の「、」では切らない）
