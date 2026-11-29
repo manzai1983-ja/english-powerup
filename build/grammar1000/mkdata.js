@@ -143,6 +143,42 @@ setEn(996,'work very closely A','work very closely with A');
 setJa(1004,'universal','普遍的な');
 setJa(1017,'contention','議論、主張');
 setEn(1039,'study','practices','慣行、慣習');
+// ---- 手直し（2026-11-29 ユーザー指定） ----
+setJa(181,'obtain loans','融資を受ける');
+add(182,'noticeable','目に見えて');
+setJa(191,'near A','Aの近くに');
+add(197,'in determining A','Aを決めるにあたり');
+add(200,'have an opening for A','Aを募集する');
+setEn(213,'have A done','have A V-ed');
+setEn(213,'have A do','have A V');
+del(224,'Largely');   // 例文224に無い。No.39（largely 主に）で出題済み
+add(257,'research findings','研究結果');
+add(258,'accommodate international flights','国際線を受け入れる');
+setEn(273,'meet','meet the requirements','要件を満たす');
+setEn(273,'eligibility requirement','eligibility requirements','必要資格の要件');
+add(278,'thorough examination','徹底的な検討');
+setEn(282,'by ○ %','by A %');
+setJa(285,'seasonal','四季限定の、旬の');
+setJa(300,'upon','～した途端に、～の上に、～に際して、～次第で、迫って');
+setJa(305,'exclusive','高級な、会員制の');
+del(313,'add a touch of');
+add(314,'enclosed','同封の');
+add(320,'driveway','私道');
+setJa(332,'such as ours','当社のような');
+add(339,'undergo','～を受ける');
+setEn(342,'cause a delay','cause delays');
+fix(345,'reliably',it=>{it.no=344;});
+add(348,'considered','見なされる');
+add(349,'existing','既存の');
+add(349,'renovating the facility','施設を改装する');
+setJa(351,'step-by-step','段階的に');
+setJa(352,'only weeks away','あと残り数週間しかない');
+add(357,'inner city','都心部');
+setJa(358,'subscription','購読');
+add(413,'intensive','集中した');
+add(414,'on the day of A','Aの当日');
+setEn(461,'be influencing in A','be influencing A');
+add(484,'Compared with A, <比較級>','Aに比べてより<比較級>だ');
 out.forEach(i=>{i.note=i.note.replace(/不加算/g,'不可算').replace(/加算/g,'可算');});   // 加算→可算 の誤字
 // 2つ以上の意味は別の問題に分ける（括弧の中の「、」では切らない）
 function splitJa(ja){const ps=[];let d=0,b='';for(const c of ja){if('（(<＜['.includes(c))d++;if('）)>＞]'.includes(c))d--;if(d===0&&(c==='、'||c==='，')){ps.push(b);b='';}else b+=c;}ps.push(b);return ps.map(s=>s.trim()).filter(Boolean);}
