@@ -231,7 +231,41 @@ function prepItems(){
   }
   return res;
 }
-const pdata=prepItems();
-console.log('prep items',pdata.length,'with ex blank',pdata.filter(r=>/\{\{/.test(r[5])).length);
+const pdata0=prepItems();
+console.log('prep items',pdata0.length,'with ex blank',pdata0.filter(r=>/\{\{/.test(r[5])).length);
+// ---- 例文の前置詞すべて（2026-11-29）：意味ドリルの例文に出てくる前置詞を全部空欄にして、例文ごとに1問 ----
+// 前置詞と同じ形でも前置詞でないもの（不定詞の to、接続詞の before/after/since/until、句動詞の out/up/down/off など）は外す
+const SPREPS=new Set([...PREPS,'per','via','regarding','concerning','excluding','including','amid','following']);
+// to のあとが動詞の原形なら不定詞
+const TO_VERB=new Set('accept accommodate acquaint add address advance allow alleviate announce appeal appear appoint arrange arrive ask assess assign assist attend attract avoid be become better blame book break bring build cancel carry cause chair collect come comment commute complete connect consider contact continue create cut decide deliver demonstrate design develop discuss distribute do drive e-mail ease eat educate encourage enhance ensure enter establish evoke exceed expand extend fall fill find fix gain get give handle have help hire identify include increase inform interview join keep launch learn lease limit look maintain make meet minimize move observe offer open park participate pass pay perform post prefer present produce provide publish purchase pursue rank reach read rebuild receive reduce refrain register rely remain remedy remove renew renovate report resign resolve restock restore restrict resume retire retrieve return run save secure sell send share sign speak specify spread stay step submit supplement survive take undergo undertake update use visit wear work function ventilate more damage'.split(' '));
+// 個別に外す位置（問題番号:例文を空白で区切った何語目）：副詞・句動詞・接続詞の用法
+const SEXCL=new Set(('9:8 11:3 11:17 40:17 54:11 71:7 80:3 108:8 118:3 118:19 157:19 167:12 186:13 196:10 199:12 212:6 212:7 237:5 251:11 261:10 263:3 298:7 304:14 358:3 358:10 363:1 386:7 403:3 415:15 436:16 464:5 465:5 '+
+  '519:10 521:10 528:18 535:5 535:14 540:13 543:6 561:10 584:6 642:13 651:11 668:10 674:9 685:13 690:0 730:0 756:0 763:9 812:11 817:6 903:11 915:0 918:11 939:16 1047:19').split(' '));
+function sentPrepItems(){
+  const res=[];let nb=0;const cnt={};
+  const nos=[...new Set(whole.filter(it=>it.ja).map(it=>it.no))].sort((a,b)=>a-b);
+  for(const no of nos){
+    const ex=(knock[no]||'').replace(/\[|\]/g,'');if(!ex)continue;
+    const ws=ex.split(/(\s+)/);let wi=-1,k=0;
+    const out=ws.map(seg=>{
+      if(/^\s*$/.test(seg))return seg;
+      wi++;const m=seg.match(/^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/);if(!m)return seg;
+      const w=m[2].toLowerCase();if(!SPREPS.has(w)||SEXCL.has(no+':'+wi))return seg;
+      if(w==='to'){
+        const nx=(ws.filter(s=>!/^\s*$/.test(s))[wi+1]||'').replace(/[^A-Za-z-]/g,'').toLowerCase();
+        const pv=(ws.filter(s=>!/^\s*$/.test(s))[wi-1]||'').replace(/[^A-Za-z]/g,'').toLowerCase();
+        if(TO_VERB.has(nx)&&!(nx==='work'&&/^(get|report)$/.test(pv)))return seg;
+      }
+      cnt[w]=(cnt[w]||0)+1;
+      return m[1]+'{{'+(k++)+'|'+m[2]+'}}'+m[3];
+    });
+    if(!k)continue;nb+=k;
+    res.push([no,[],Array.from({length:k},(_,i)=>i),'','',out.join(''),'','s']);
+  }
+  console.log('sentence prep items',res.length,'blanks',nb);
+  console.log(Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).map(w=>w+' '+cnt[w]).join(', '));
+  return res;
+}
+const pdata=pdata0.concat(sentPrepItems()).map((r,i)=>[r,i]).sort((a,b)=>a[0][0]-b[0][0]||a[1]-b[1]).map(x=>x[0]);
 fs.writeFileSync('pdata.json',JSON.stringify({items:pdata,knockJa:kj}));
 if(fs.existsSync('prep.src.html')){const ps=fs.readFileSync('prep.src.html','utf8');fs.writeFileSync('../../prep.html',ps.replace('/*DATA*/null',()=>fs.readFileSync('pdata.json','utf8')));console.log('wrote prep.html');}

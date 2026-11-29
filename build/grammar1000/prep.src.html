@@ -115,6 +115,10 @@
   .blank { display: inline-block; min-width: 3.2em; border-bottom: 2px solid var(--accent); text-align: center; color: var(--faint); font-size: .85em; }
   .ex b.fill { color: var(--ok); text-decoration: underline; text-underline-offset: 3px; }
   .ex b.fill.ng { color: var(--ng); }
+  .ex.sx { font-size: 1.1rem; line-height: 2.2; }
+  .ex.sx input { font-family: var(--font-en); font-size: 1rem; width: 5.2em; padding: 1px 4px; margin: 0 2px; border: 1px solid var(--rule); border-bottom: 2px solid var(--accent); border-radius: 6px; background: var(--surface); color: var(--ink); text-align: center; }
+  .ex.sx input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ex s.yours { color: var(--faint); font-size: .85em; margin-left: 3px; }
   .pal { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .pal button { font-family: var(--font-en); font-size: .95rem; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
   .pal button:active { background: var(--accent-tint); }
@@ -127,7 +131,8 @@
 <div class="wrap">
 <header>
   <h1>文法1000本ノック 前置詞ドリル</h1>
-  <p>問題集のメモ（unknown）のうち、前置詞の入った語句だけを出します。<b>日本語の意味と例文を見て、空欄に入る前置詞を書くかボタンで選んで</b>ください。
+  <p>問題集のメモ（unknown）の前置詞の入った語句と、<a href="grammar.html">意味ドリル</a>の例文に出てくる前置詞すべてを出します。<b>空欄に入る前置詞を書くかボタンで選んで</b>ください。
+     「例文の前置詞すべて」は1文の前置詞を全部空欄にします（不定詞の to、接続詞の before／after／since／until、句動詞の out／up／down／off などは前置詞ではないので空欄にしません）。
      間違えたものほどよく出ます。「← 前の問題」で戻れます。<a href="grammar.html">意味ドリル</a>・<a href="index.html">トップ</a></p>
 </header>
 
@@ -138,6 +143,11 @@
     <option value="seq">番号順</option>
     <option value="weak">苦手を多めにランダム</option><option value="onlyweak">苦手だけ</option>
     <option value="flat">完全ランダム</option>
+  </select>
+  <select id="src" aria-label="出題するもの">
+    <option value="both">語句＋例文の前置詞すべて</option>
+    <option value="phrase">メモの語句だけ</option>
+    <option value="sent">例文の前置詞すべてだけ</option>
   </select>
 </div>
 <p class="status" id="status"></p>
@@ -159,7 +169,7 @@
 /* items: [問題番号, 語句を区切ったもの, 空欄にする区切りの番号, 意味, 補足, 例文（{{k|語}} が空欄）, 関係] */
 var DATA = /*DATA*/null;
 var LS = 'gkprep_';
-var PAL = ['at', 'in', 'on', 'for', 'to', 'with', 'of', 'from', 'by', 'about', 'into', 'over', 'under', 'toward', 'through', 'against', 'among', 'between', 'within', 'during', 'out', 'up', 'off', 'around', 'after', 'before', 'since', 'until', 'like', 'upon', 'across', 'along'];
+var PAL = ['at', 'in', 'on', 'for', 'to', 'with', 'of', 'from', 'by', 'about', 'into', 'over', 'under', 'toward', 'through', 'against', 'among', 'between', 'within', 'during', 'out', 'up', 'off', 'around', 'after', 'before', 'since', 'until', 'like', 'upon', 'across', 'along', 'despite', 'without', 'throughout', 'beyond', 'near', 'onto', 'inside', 'outside', 'above', 'below', 'beside', 'besides', 'except', 'opposite', 'underneath', 'per', 'via', 'including', 'excluding', 'regarding', 'concerning', 'following'];
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -168,7 +178,12 @@ function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } 
 function note(html) { $('help').innerHTML = html; $('help').hidden = !html; }
 function pad4(n) { return ('000' + n).slice(-4); }
 
+/* r[7] === 's' は「例文の前置詞すべて」：parts は空で、例文の {{k|語}} がそのまま空欄（答え） */
 var ITEMS = DATA.items.map(function (r) {
+  if (r[7] === 's') {
+    var ans = []; r[5].replace(/\{\{(\d+)\|([^}]*)\}\}/g, function (m, k, w) { ans[+k] = w.toLowerCase(); return m; });
+    return { no: r[0], parts: [], blanks: r[2], ja: '', note: '', ex: r[5], rel: '', s: true, key: 's|' + r[0], ans: ans };
+  }
   return { no: r[0], parts: r[1], blanks: r[2], ja: r[3], note: r[4], ex: r[5], rel: r[6], key: r[0] + '|' + r[1].join(''),
     ans: r[2].map(function (i) { return r[1][i].toLowerCase(); }) };
 });
@@ -210,7 +225,9 @@ var RNG = [1, 1049];
 (function () {
   var r = lsGet('range', ''); if (r) { var p = String(r).split('-'); RNG = [+p[0] || 1, +p[1] || 1049]; }
   $('rFrom').value = RNG[0]; $('rTo').value = RNG[1]; $('mode').value = lsGet('mode', 'auto');
+  $('src').value = lsGet('src', 'both'); if (!$('src').value) $('src').value = 'both';
 })();
+function okSrc(it) { var v = $('src').value; return v === 'both' || (v === 'sent') === !!it.s; }
 function clampNo(v, d) { v = parseInt(v, 10); if (isNaN(v)) return d; return Math.max(1, Math.min(1049, v)); }
 function setRange() {
   var a = clampNo($('rFrom').value, 1), b = clampNo($('rTo').value, 1049); if (a > b) { var t = a; a = b; b = t; }
@@ -222,7 +239,7 @@ function inRange(it) { return it.no >= RNG[0] && it.no <= RNG[1]; }
 var seqIdx = -1, seqKey = lsGet('seq', '');
 function pool() {
   var mode = $('mode').value;
-  return ITEMS.filter(function (it) { return inRange(it) && (mode !== 'onlyweak' || isWeak(stat(it.key))); });
+  return ITEMS.filter(function (it) { return inRange(it) && okSrc(it) && (mode !== 'onlyweak' || isWeak(stat(it.key))); });
 }
 function weight(it) {
   var s = stat(it.key), mode = $('mode').value;
@@ -260,10 +277,15 @@ function fresh(keepCur) {
 }
 function back() { if (hpos > 0) { hpos--; note(''); render(HIST[hpos]); } }
 
-function exHtml(it, res) {
+function blankInput(k, n) {
+  return '<input id="b' + k + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="空欄' + (k + 1) + '" enterkeyhint="' + (k < n - 1 ? 'next' : 'done') + '">';
+}
+function exHtml(it, res, users) {
   var h = esc(it.ex).replace(/\{\{(\d+)\|([^}]*)\}\}/g, function (m, k, w) {
-    k = +k; if (!res) return '<span class="blank">( ' + (it.blanks.length > 1 ? k + 1 : '') + ' )</span>';
-    return '<b class="fill' + (res.ok[k] ? '' : ' ng') + '">' + w + '</b>';
+    k = +k;
+    if (!res) return it.s ? blankInput(k, it.blanks.length) : '<span class="blank">( ' + (it.blanks.length > 1 ? k + 1 : '') + ' )</span>';
+    var u = users && users[k] ? String(users[k]).trim() : '';
+    return '<b class="fill' + (res.ok[k] ? '' : ' ng') + '">' + w + '</b>' + (!res.ok[k] && it.s ? '<s class="yours">' + esc(u || '—') + '</s>' : '');
   });
   return h;
 }
@@ -272,13 +294,18 @@ function render(e) {
   var h = '<div class="card">';
   if (past) h += '<div class="grouphd">前に出した問題です（' + (HIST.length - 1 - hpos) + ' つ前）。</div>';
   h += '<div class="meta"><span class="qn">No.' + pad4(it.no) + '</span>' + (s.n ? '<span class="tag' + (isWeak(s) ? ' weak' : '') + '">' + s.n + '回目' + (isWeak(s) ? '・苦手' : '') + '</span>' : '<span class="tag">はじめて</span>') + '</div>';
+  if (it.s) {
+    h += '<div class="mean">例文の前置詞をすべて埋める（' + it.blanks.length + ' か所）</div>';
+    h += '<div class="ex-src">問題集 No.' + pad4(it.no) + ' の例文</div><div class="ex sx" id="exbox">' + exHtml(it, null) + '</div>';
+  } else {
   h += '<div class="mean">' + esc(it.ja) + '</div>';
-  var bi = 0;
   h += '<div class="pq">' + (it.rel ? '<span class="rel">' + esc(it.rel) + '</span>' : '') + it.parts.map(function (p, i) {
     var k = it.blanks.indexOf(i); if (k < 0) return esc(p);
-    return '<input id="b' + k + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="空欄' + (k + 1) + '" enterkeyhint="' + (k < it.blanks.length - 1 ? 'next' : 'done') + '">';
+    return blankInput(k, it.blanks.length);
   }).join('') + '</div>';
-  if (/\{\{/.test(it.ex)) h += '<div class="ex-src">問題集 No.' + pad4(it.no) + ' の例文</div><div class="ex" id="exbox">' + exHtml(it, e.res) + '</div>';
+  }
+  if (it.s) { /* 例文は上で出した */ }
+  else if (/\{\{/.test(it.ex)) h += '<div class="ex-src">問題集 No.' + pad4(it.no) + ' の例文</div><div class="ex" id="exbox">' + exHtml(it, e.res, e.users) + '</div>';
   else if (it.ex) h += '<div class="ex-src">問題集 No.' + pad4(it.no) + ' の例文（この語句そのものは出てきません）</div><div class="ex" id="exbox">' + esc(it.ex) + '</div>';
   h += '<div class="exja" id="exja" hidden><b>訳</b>' + esc(DATA.knockJa[it.no] || '（訳がありません）') + '</div>';
   h += '<div class="pal" id="pal">' + PAL.map(function (p) { return '<button type="button" data-p="' + p + '">' + p + '</button>'; }).join('') + '</div>';
@@ -328,19 +355,21 @@ function check(giveup) {
 function showRes(e) {
   var it = e.it, res = e.res;
   it.blanks.forEach(function (x, k) { var inp = $('b' + k); inp.value = e.users[k] || ''; inp.disabled = true; inp.classList.add(res.ok[k] ? 'ok' : 'ng'); });
-  if ($('exbox') && /\{\{/.test(it.ex)) $('exbox').innerHTML = exHtml(it, res);
+  if ($('exbox') && /\{\{/.test(it.ex)) $('exbox').innerHTML = exHtml(it, res, e.users);
   $('pal').hidden = true; $('exja').hidden = false;
   var right = it.parts.map(function (p, i) { return it.blanks.indexOf(i) >= 0 ? '<span class="p">' + esc(p) + '</span>' : esc(p); }).join('');
-  var s = stat(it.key);
+  var s = stat(it.key), nOk = res.ok.filter(Boolean).length;
   $('res').innerHTML = '<div class="result"><span class="verdict ' + (res.r === 'o' ? 'ok">○ 正解' : 'ng">× 不正解') + '</span>' +
-    '<div class="lbl">正しい語句</div><div class="right">' + right + '</div>' +
+    (it.s ? '<span class="note" style="margin-left:8px">' + it.blanks.length + ' か所中 ' + nOk + ' か所正解（赤が正しい答え、取り消し線があなたの答え）</span>'
+      : '<div class="lbl">正しい語句</div><div class="right">' + right + '</div>') +
     (it.note ? '<div class="note">※ ' + esc(it.note) + '</div>' : '') +
     (s.log.length ? '<div class="hist">これまで: ' + s.log.slice(-8).map(function (l) { return '<span class="' + (l[1] === 'o' ? 'o">○' : 'x">×') + '</span>'; }).join(' ') + '</div>' : '') + '</div>';
   $('qacts').hidden = true; $('nacts').hidden = false; $('btnNext').focus();
 }
 function updateStatus() {
   var all = ITEMS.filter(inRange), seen = all.filter(function (it) { return stat(it.key).n > 0; }).length;
-  $('status').textContent = '全 ' + all.length + ' 語句・出題済み ' + seen + '・苦手 ' + all.filter(function (it) { return isWeak(stat(it.key)); }).length;
+  var ns = all.filter(function (it) { return it.s; });
+  $('status').textContent = '語句 ' + (all.length - ns.length) + '・例文 ' + ns.length + '（前置詞 ' + ns.reduce(function (a, it) { return a + it.blanks.length; }, 0) + ' か所）・出題済み ' + seen + '・苦手 ' + all.filter(function (it) { return isWeak(stat(it.key)); }).length + '・今出せるもの ' + pool().length;
   $('score').innerHTML = '<span>今回 <b>' + sess.n + '</b> 問</span><span class="ok">○ <b>' + sess.o + '</b></span><span class="ng">× <b>' + sess.x + '</b></span>';
 }
 function renderLists() {
@@ -348,13 +377,14 @@ function renderLists() {
   $('weakCnt').textContent = '（' + weak.length + '）';
   $('weakList').innerHTML = weak.map(function (it) {
     var s = stat(it.key);
-    return '<li><span class="en">' + esc(it.parts.join('')) + ' <small>No.' + pad4(it.no) + '</small></span><span class="jp">' + esc(it.ja) + '</span><span class="cnt">×' + s.ng + ' / ' + s.n + '回</span></li>';
+    return '<li><span class="en">' + (it.s ? '例文の前置詞（' + esc(it.ans.join(', ')) + '）' : esc(it.parts.join(''))) + ' <small>No.' + pad4(it.no) + '</small></span><span class="jp">' + esc(it.s ? exPlain(it.ex).slice(0, 60) + '…' : it.ja) + '</span><span class="cnt">×' + s.ng + ' / ' + s.n + '回</span></li>';
   }).join('') || '<li><span class="jp">まだありません。</span></li>';
 }
 $('rFrom').onchange = setRange; $('rTo').onchange = setRange;
 [$('rFrom'), $('rTo')].forEach(function (el) { el.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); setRange(); } }; });
 $('rAll').onclick = function () { $('rFrom').value = 1; $('rTo').value = 1049; setRange(); };
 $('mode').onchange = function () { lsSet('mode', this.value); fresh(false); };
+$('src').onchange = function () { lsSet('src', this.value); fresh(false); };
 $('btnReset').onclick = function () { if (!confirm('この端末の前置詞ドリルの記録をすべて消します。よろしいですか？')) return; ST = {}; save(); recent = []; lsSet('recent', []); sess = { n: 0, o: 0, x: 0 }; HIST = []; hpos = -1; lsSet('hist', []); renderLists(); fresh(false); };
 renderLists(); next();
 </script>
