@@ -208,6 +208,7 @@ setJa(584,'deliver','（報告、演説など）を行う');
 add(602,'on hand','待機する');
 add(627,'consistent','一貫した');
 add(627,'the very end','最後の最後');
+setJa(639,'for the summer','夏の間');
 out.forEach(i=>{i.note=i.note.replace(/不加算/g,'不可算').replace(/加算/g,'可算');});   // 加算→可算 の誤字
 // 2つ以上の意味は別の問題に分ける（括弧の中の「、」では切らない）
 function splitJa(ja){const ps=[];let d=0,b='';for(const c of ja){if('（(<＜['.includes(c))d++;if('）)>＞]'.includes(c))d--;if(d===0&&(c==='、'||c==='，')){ps.push(b);b='';}else b+=c;}ps.push(b);return ps.map(s=>s.trim()).filter(Boolean);}
