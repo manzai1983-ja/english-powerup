@@ -190,6 +190,24 @@ setJa(464,'more','追加のもの');
 fix(472,'exemplify',it=>{it.ja='例証する、体現する';it.k0='';});  // 例証する は同じキーで引き継ぎ、体現する は新規
 setJa(477,'research','研究');
 setJa(481,'growth initiative','成長戦略');
+// ---- 手直し（2026-12-05 ユーザー指定） ----
+add(492,'forcing A to V','AはVせざるを得ない');
+add(518,'ensure quality','品質を確保する');
+add(531,'take a course','講座を受ける');
+add(533,'conference organizers','会議の主催者');
+setJa(534,'keep A informed about B','AにBを周知徹底する');
+fix(543,'email address you have provided',it=>{it.no=544;});
+del(547,'conscientious');
+setJa(549,'halt','停止する');
+setEn(566,'by oneself',"on one's own",'独力で');
+out.push({no:566,en:'by oneself',ja:'独力で',note:'',rel:'='});
+fix(570,'nation',it=>{it.no=569;});
+fix(570,'nationality',it=>{it.no=569;});
+setJa(583,'undergo training','研修を受ける');
+setJa(584,'deliver','（報告、演説など）を行う');
+add(602,'on hand','待機する');
+add(627,'consistent','一貫した');
+add(627,'the very end','最後の最後');
 out.forEach(i=>{i.note=i.note.replace(/不加算/g,'不可算').replace(/加算/g,'可算');});   // 加算→可算 の誤字
 // 2つ以上の意味は別の問題に分ける（括弧の中の「、」では切らない）
 function splitJa(ja){const ps=[];let d=0,b='';for(const c of ja){if('（(<＜['.includes(c))d++;if('）)>＞]'.includes(c))d--;if(d===0&&(c==='、'||c==='，')){ps.push(b);b='';}else b+=c;}ps.push(b);return ps.map(s=>s.trim()).filter(Boolean);}
