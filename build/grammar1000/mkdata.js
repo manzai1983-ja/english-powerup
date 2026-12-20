@@ -209,6 +209,18 @@ add(602,'on hand','待機する');
 add(627,'consistent','一貫した');
 add(627,'the very end','最後の最後');
 setJa(639,'for the summer','夏の間');
+// ---- 手直し（2026-12-20 ユーザー指定） ----
+add(642,'deliberately','意図的に');   // ユーザー表記は No.6（例文642に deliberately）
+add(651,'apply a cream','クリームを塗る');
+del(655,'miniature');
+add(655,'traveling exhibit','巡回展');
+setEn(663,'adjacent','adjacent to A','Aに隣接した');
+setJa(681,'be sure to V','必ずVする');   // ユーザー表記は No.682（例文681に be sure to）
+fix(684,'nevertheless',it=>{it.no=683;});
+fix(691,'high degree',it=>{it.no=692;it.en='high degree of A';it.ja='高度なA';});
+fix(739,'throughout',it=>{it.ja='～のいたる所に、（期間・場所の）全体に';it.k0='';});   // ユーザー表記は No.694（例文694に throughout は無く、739にある）
+add(705,'be known for V-ing','Vすることで知られている');
+add(739,'observe the sign','表示を守る');
 out.forEach(i=>{i.note=i.note.replace(/不加算/g,'不可算').replace(/加算/g,'可算');});   // 加算→可算 の誤字
 // 2つ以上の意味は別の問題に分ける（括弧の中の「、」では切らない）
 function splitJa(ja){const ps=[];let d=0,b='';for(const c of ja){if('（(<＜['.includes(c))d++;if('）)>＞]'.includes(c))d--;if(d===0&&(c==='、'||c==='，')){ps.push(b);b='';}else b+=c;}ps.push(b);return ps.map(s=>s.trim()).filter(Boolean);}
