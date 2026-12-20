@@ -221,6 +221,7 @@ fix(691,'high degree',it=>{it.no=692;it.en='high degree of A';it.ja='高度なA'
 fix(739,'throughout',it=>{it.ja='～のいたる所に、（期間・場所の）全体に';it.k0='';});   // ユーザー表記は No.694（例文694に throughout は無く、739にある）
 add(705,'be known for V-ing','Vすることで知られている');
 add(739,'observe the sign','表示を守る');
+add(753,'additional charge','追加料金');
 out.forEach(i=>{i.note=i.note.replace(/不加算/g,'不可算').replace(/加算/g,'可算');});   // 加算→可算 の誤字
 // 2つ以上の意味は別の問題に分ける（括弧の中の「、」では切らない）
 function splitJa(ja){const ps=[];let d=0,b='';for(const c of ja){if('（(<＜['.includes(c))d++;if('）)>＞]'.includes(c))d--;if(d===0&&(c==='、'||c==='，')){ps.push(b);b='';}else b+=c;}ps.push(b);return ps.map(s=>s.trim()).filter(Boolean);}
